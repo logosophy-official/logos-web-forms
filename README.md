@@ -23,7 +23,7 @@ Formularios NAO sao cadastrados pelo modulo: o usuario declara
 
 ```python
 import asyncio
-from logos_cdi import Application, Call, Container, Parameter
+from logos_cdi import AbstractModule, Application, Call, Container, Parameter
 from logos_web_forms import WebFormsModule
 
 
