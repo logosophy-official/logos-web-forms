@@ -47,7 +47,7 @@ class TestWebFormsModule:
     def test_group_lists_field_types(self):
         app = Application(modules=[WebFormsModule()])
         group = app.get('forms.field_type')
-        assert set(group) == {'string', 'email', 'integer', 'float', 'boolean', 'object', 'array'}
+        assert set(group) == {'string', 'email', 'integer', 'float', 'boolean', 'object', 'array', 'typed_object'}
 
     def test_user_declared_form_is_discovered(self):
         app = Application(modules=[WebFormsModule(), UserModule()])
