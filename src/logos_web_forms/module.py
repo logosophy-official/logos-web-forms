@@ -11,10 +11,11 @@ class WebFormsModule(AbstractModule):
     """Modulo CDI do logos-web-forms.
 
     Registra:
-    - cada tipo de field como \'forms.field_type:<tipo>\' apontando apenas para a
+    - cada tipo de field como forms.field_type:<tipo> apontando apenas para a
       CLASSE (Class, sem instanciar); a criacao de instancias cabera a um factory;
-    - o Group \'forms.field_type\' (lazy) para descoberta sem registro manual;
-    - formularios como \'web.form:<nome>\' (instancias prontas de Form).
+    - o Group forms.field_type (lazy) para descoberta sem registro manual;
+    - formularios como web.form:<nome> (instancias prontas de Form),
+      agrupados por web.form (Group lazy).
     """
 
     def __init__(self, forms: Mapping[str, Any] | None = None,
@@ -27,6 +28,7 @@ class WebFormsModule(AbstractModule):
         field_types = {**BUILTIN_FIELDS, **self.field_types}
         resources: dict[str, Any] = {
             'forms.field_type': Group(r'forms\.field_type\:(?P<name>.*)', lazy=True),
+            'web.form': Group(r'web\.form\:(?P<name>.*)', lazy=True),
         }
         for name, path in field_types.items():
             resources[f'forms.field_type:{name}'] = Class(path)
