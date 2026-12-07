@@ -4,22 +4,20 @@ from typing import Any
 
 from logos_cdi import AbstractModule, Class, Container, Group
 
-FIELD_TYPE_PATTERN = r'forms\.field_type\:(?P<name>.*)'
-FORM_PATTERN = r'web\.form\:(?P<name>.*)'
-
 
 class WebFormsModule(AbstractModule):
     """Registra, de forma declarativa, os servicos do logos-web-forms.
 
     O Container e literal: nenhum recurso e cadastrado em loop ou via
-    API imperativa. Formularios sao declarados pelo usuario no proprio
-    Container ('web.form:<nome>') e descobertos pelo Group 'web.form'.
+    API imperativa, e nada fica fora dele. Formularios sao declarados
+    pelo usuario no proprio Container ('web.form:<nome>') e descobertos
+    pelo Group 'web.form'.
     """
 
     def define_context(self, context: Any) -> Any:
         return context.nested(Container({
-            'forms.field_type': Group(FIELD_TYPE_PATTERN, lazy=True),
-            'web.form': Group(FORM_PATTERN, lazy=True),
+            'forms.field_type': Group(r'forms\.field_type\:(?P<name>.*)', lazy=True),
+            'web.form': Group(r'web\.form\:(?P<name>.*)', lazy=True),
             'forms.field_type:string': Class('logos_web_forms.fields.StringField'),
             'forms.field_type:email': Class('logos_web_forms.fields.EmailField'),
             'forms.field_type:integer': Class('logos_web_forms.fields.IntegerField'),
