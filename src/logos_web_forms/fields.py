@@ -95,20 +95,25 @@ class TypedObjectField(Field):
     def __init__(self, configurations: Mapping[str, Form], **kwargs: Any) -> None:
         self.configurations = dict(configurations)
         self.type_validator = Choices(sorted(self.configurations))
+        self.envelope = Form({
+            'type': Field(str, required=True, validators=[self.type_validator]),
+            'configuration': Field(dict, required=True),
+        })
         super().__init__(dict, **kwargs)
 
     async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
         if not isinstance(value, Mapping):
             return value, ['Must be a mapping with type and configuration.']
-        data_type = value.get('type')
-        if not isinstance(data_type, str):
-            return value, [f'type must be a string, got {data_type!r}.']
-        type_error = await self.type_validator.validate(data_type)
-        if type_error is not None:
-            return value, [type_error]
-        configuration = value.get('configuration', {})
-        if not isinstance(configuration, Mapping):
-            return value, ['configuration must be a mapping.']
+        envelope = await self.envelope.validate(value)
+        if not envelope.valid:
+            errors = [
+                f'{field_name}: {message}'
+                for field_name, messages in envelope.errors.items()
+                for message in messages
+            ]
+            return value, errors
+        data_type = envelope.clean['type']
+        configuration = envelope.clean['configuration']
         result = await self.configurations[data_type].validate(configuration)
         if result.valid:
             return {'type': data_type, 'configuration': result.clean}, []
