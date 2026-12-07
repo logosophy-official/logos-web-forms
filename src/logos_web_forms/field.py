@@ -30,8 +30,8 @@ class Field(AbstractField):
             group = getattr(validator, 'group', 'any')
             if self.validator_group is not None and group not in ('any', self.validator_group):
                 raise TypeError(
-                    f'{type(self).__name__} accepts {self.validator_group!r} or 'any' '
-                    f'validators, got {group!r}: {type(validator).__name__}.')
+                    f"{type(self).__name__} accepts {self.validator_group!r} or 'any' "
+                    f"validators, got {group!r}: {type(validator).__name__.}")
         return tuple(validators)
 
     async def validate(self, data: Mapping[str, Any]) -> Tuple[Any, list[str]]:
