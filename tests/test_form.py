@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from logos_web_forms import Field, Form
+from logos_web_forms.field import Field
+from logos_web_forms.form import Form
 from logos_web_forms.validators import Email, MinLength
 
 

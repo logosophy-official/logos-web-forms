@@ -4,17 +4,6 @@ from typing import Any
 
 from logos_cdi import AbstractModule, Class, Container, Group
 
-from .abstract import AbstractField, AbstractForm, AbstractValidator
-from .field import Field
-from .fields import (
-    BooleanField,
-    EmailField,
-    FloatField,
-    IntegerField,
-    StringField,
-)
-from .form import Form, ValidationResult
-
 FIELD_TYPE_PATTERN = r'forms\.field_type\:(?P<name>.*)'
 FORM_PATTERN = r'web\.form\:(?P<name>.*)'
 
@@ -37,19 +26,3 @@ class WebFormsModule(AbstractModule):
             'forms.field_type:float': Class('logos_web_forms.fields.FloatField'),
             'forms.field_type:boolean': Class('logos_web_forms.fields.BooleanField'),
         }))
-
-
-__all__ = [
-    'AbstractField',
-    'AbstractForm',
-    'AbstractValidator',
-    'BooleanField',
-    'EmailField',
-    'Field',
-    'FloatField',
-    'Form',
-    'IntegerField',
-    'StringField',
-    'ValidationResult',
-    'WebFormsModule',
-]

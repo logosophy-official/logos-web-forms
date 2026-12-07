@@ -2,16 +2,12 @@ from __future__ import annotations
 
 from logos_cdi import AbstractModule, Application, Container
 
-from logos_web_forms import (
-    BooleanField,
-    EmailField,
-    Field,
-    FloatField,
-    Form,
-    IntegerField,
-    StringField,
-    WebFormsModule,
+from logos_web_forms import WebFormsModule
+from logos_web_forms.field import Field
+from logos_web_forms.fields import (
+    BooleanField, EmailField, FloatField, IntegerField, StringField,
 )
+from logos_web_forms.form import Form
 from logos_web_forms.validators import MinLength
 
 

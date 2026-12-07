@@ -7,7 +7,7 @@ API totalmente assincrona.
 ## Recursos registrados pelo modulo
 
 O `WebFormsModule` nao recebe parametros: ele apenas cadastra as classes de
-field como `Class` e os Groups de descoberta.
+field como `Class` e os Groups de descoberta, num Container literal.
 
 - `forms.field_type:<tipo>` - a CLASSE do field (nunca uma instancia):
   `string`, `email`, `integer`, `float`, `boolean`
@@ -22,7 +22,9 @@ Formularios NAO sao cadastrados pelo modulo: o usuario declara
 ```python
 import asyncio
 from logos_cdi import AbstractModule, Application, Container
-from logos_web_forms import Field, Form, WebFormsModule
+from logos_web_forms import WebFormsModule
+from logos_web_forms.field import Field
+from logos_web_forms.form import Form
 from logos_web_forms.validators import Email, MinLength
 
 

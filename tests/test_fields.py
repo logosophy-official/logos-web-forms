@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from logos_web_forms import BooleanField, EmailField, FloatField, IntegerField, StringField
+from logos_web_forms.fields import (
+    BooleanField, EmailField, FloatField, IntegerField, StringField,
+)
 from logos_web_forms.validators import MinLength
 
 
