@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field as dc_field
-from typing import Any, Awaitable, Mapping
+from typing import Any, Mapping
 
 from .abstract import AbstractForm
 from .field import Field
@@ -19,34 +19,30 @@ class ValidationResult:
 
 
 class Form(AbstractForm):
-    """Formulario como recurso CDI: resolve para si mesmo e valida dados crus (assincrono)."""
+    """Formulario como recurso CDI: resolve para si mesmo e valida dados crus."""
 
     def __init__(self, fields: Mapping[str, Field]) -> None:
         self.fields = dict(fields)
-        for name, f in self.fields.items():
-            f.name = name
+        for name, field in self.fields.items():
+            field.name = name
 
-    def resolve(self, context: Any, name: str = 'anonymous') -> 'Form':
+    def resolve(self, context: Any, name: str = 'anonymous') -> Form:
         return self
 
     async def validate(self, data: Mapping[str, Any]) -> ValidationResult:
-        clean: dict[str, Any] = {}
-        errors: dict[str, list[str]] = {}
-        for name, f in self.fields.items():
-            value, field_errors = await f.validate(data)
-            if field_errors:
-                errors[name] = field_errors
-            else:
-                clean[name] = value
-        return ValidationResult(clean=clean, errors=errors)
+        results = [await field.validate(data) for field in self.fields.values()]
+        return self._build_result(results)
 
     async def validate_concurrent(self, data: Mapping[str, Any]) -> ValidationResult:
-        """Variante que valida todos os campos concorrentemente (asyncio.gather)."""
-        names = list(self.fields)
-        results = await asyncio.gather(*(self.fields[n].validate(data) for n in names))
+        """Variante que valida todos os campos concorrentemente."""
+        results = await asyncio.gather(
+            *(field.validate(data) for field in self.fields.values()))
+        return self._build_result(results)
+
+    def _build_result(self, results: list) -> ValidationResult:
         clean: dict[str, Any] = {}
         errors: dict[str, list[str]] = {}
-        for name, (value, field_errors) in zip(names, results):
+        for name, (value, field_errors) in zip(self.fields, results):
             if field_errors:
                 errors[name] = field_errors
             else:

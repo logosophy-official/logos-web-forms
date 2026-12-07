@@ -1,11 +1,18 @@
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, Tuple
 
 from .abstract import AbstractValidator
 from .field import Field
 from .form import Form
 from .validators import Choices, Email
+
+
+def flatten(errors: Mapping[str, list[str]], prefix: str = '') -> list[str]:
+    """Achata erros por campo em mensagens 'campo: mensagem'."""
+    return [f'{prefix}{name}: {message}'
+            for name, messages in errors.items()
+            for message in messages]
 
 
 class StringField(Field):
@@ -51,16 +58,11 @@ class ObjectField(Field):
         self.form = form
         super().__init__(dict, **kwargs)
 
-    async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
+    async def validate_value(self, value: Any) -> Tuple[Any, list[str]]:
         result = await self.form.validate(value)
         if result.valid:
             return result.clean, []
-        errors = [
-            f'{sub_name}: {message}'
-            for sub_name, messages in result.errors.items()
-            for message in messages
-        ]
-        return value, errors
+        return value, flatten(result.errors)
 
 
 class ArrayField(Field):
@@ -70,57 +72,41 @@ class ArrayField(Field):
         self.item = item
         super().__init__(list, **kwargs)
 
-    async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
-        clean: list[Any] = []
-        errors: list[str] = []
-        for index, element in enumerate(value):
-            element_clean, element_errors = await self.item.validate_value(element)
-            if element_errors:
-                errors.extend(f'{index}: {error}' for error in element_errors)
-            else:
-                clean.append(element_clean)
+    async def validate_value(self, value: Any) -> Tuple[Any, list[str]]:
+        pairs = [await self.item.validate_value(element) for element in value]
+        errors = [f'{index}: {error}'
+                  for index, pair in enumerate(pairs)
+                  for error in pair[1]]
         if errors:
             return value, errors
-        return clean, []
+        return [clean for clean, _ in pairs], []
 
 
 class TypedObjectField(Field):
-    """Campo polimorfico: object com type e configuration.
+    """Campo polimorfico: object com os fields type e configuration.
 
-    Na declaracao recebe um mapeamento configurations (nome do tipo ->
-    Form). Ao receber os dados, o valor de type seleciona contra qual
-    Form a configuration e validada.
+    Na declaracao recebe configurations (nome do tipo -> Form). Na
+    validacao, o envelope confirma o type contra as chaves conhecidas e
+    despacha a configuration para o Form daquele tipo.
     """
 
     def __init__(self, configurations: Mapping[str, Form], **kwargs: Any) -> None:
         self.configurations = dict(configurations)
-        self.type_validator = Choices(sorted(self.configurations))
         self.envelope = Form({
-            'type': Field(str, required=True, validators=[self.type_validator]),
+            'type': Field(str, required=True,
+                           validators=[Choices(sorted(self.configurations))]),
             'configuration': Field(dict, required=True),
         })
         super().__init__(dict, **kwargs)
 
-    async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
+    async def validate_value(self, value: Any) -> Tuple[Any, list[str]]:
         if not isinstance(value, Mapping):
             return value, ['Must be a mapping with type and configuration.']
         envelope = await self.envelope.validate(value)
         if not envelope.valid:
-            errors = [
-                f'{field_name}: {message}'
-                for field_name, messages in envelope.errors.items()
-                for message in messages
-            ]
-            return value, errors
-        data_type = envelope.clean['type']
-        configuration = envelope.clean['configuration']
-        result = await self.configurations[data_type].validate(configuration)
+            return value, flatten(envelope.errors)
+        result = await self.configurations[envelope.clean['type']].validate(
+            envelope.clean['configuration'])
         if result.valid:
-            return {'type': data_type, 'configuration': result.clean}, []
-        errors = [
-            f'configuration.{sub_name}: {message}'
-            for sub_name, messages in result.errors.items()
-            for message in messages
-        ]
-        return value, errors
-
+            return {'type': envelope.clean['type'], 'configuration': result.clean}, []
+        return value, flatten(result.errors, prefix='configuration.')

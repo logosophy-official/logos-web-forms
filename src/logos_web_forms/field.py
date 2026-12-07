@@ -4,15 +4,13 @@ from typing import Any, Mapping, Optional, Sequence, Tuple
 
 from .abstract import AbstractField, AbstractValidator
 
-_MISSING = object()
-
 
 class Field(AbstractField):
     """Campo de formulario: tipo, obrigatoriedade, default e validadores.
 
-    validate(data) extrai o valor do mapping pelo nome e delega para
-    validate_value(value), que valida um unico valor. Subclasses como
-    Object e Array sobrescrevem validate_value para compor validacao.
+    validate(data) extrai o valor pelo nome e delega a validate_value(value),
+    que valida um unico valor. Subclasses compostas (object, array,
+    typed_object) sobrescrevem validate_value.
     """
 
     def __init__(self, type: Optional[type] = None, *, required: bool = False,
@@ -25,26 +23,30 @@ class Field(AbstractField):
         self.message = message
 
     async def validate(self, data: Mapping[str, Any]) -> Tuple[Any, list[str]]:
-        name = getattr(self, 'name', None)
-        value = data.get(name, _MISSING) if name is not None else _MISSING
-        if value is _MISSING:
-            if self.required:
-                return self.default, ['Required field.']
-            return self.default, []
-        return await self.validate_value(value)
+        if getattr(self, 'name', None) not in data:
+            return self.default, ['Required field.'] if self.required else []
+        return await self.validate_value(data[self.name])
 
     async def validate_value(self, value: Any) -> Tuple[Any, list[str]]:
         if value is None and not self.required:
             return None, []
-        if self.type is not None and not isinstance(value, self.type):
-            try:
-                value = self.type(value)
-            except (TypeError, ValueError):
-                msg = self.message or f"Must be of type {self.type.__name__}."
-                return self.default, [msg]
+        value, error = self._coerce(value)
+        if error is not None:
+            return value, [error]
+        return value, await self._run_validators(value)
+
+    def _coerce(self, value: Any) -> Tuple[Any, Optional[str]]:
+        if self.type is None or isinstance(value, self.type):
+            return value, None
+        try:
+            return self.type(value), None
+        except (TypeError, ValueError):
+            return self.default, self.message or f'Must be of type {self.type.__name__}.'
+
+    async def _run_validators(self, value: Any) -> list[str]:
         errors: list[str] = []
         for validator in self.validators:
             error = await validator.validate(value)
             if error is not None:
                 errors.append(error)
-        return value, errors
+        return errors

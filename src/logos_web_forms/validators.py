@@ -6,33 +6,27 @@ from typing import Any, Callable, Optional, Sequence
 
 from .abstract import AbstractValidator
 
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
 
 class MinLength(AbstractValidator):
     def __init__(self, length: int, message: Optional[str] = None) -> None:
         self.length = length
-        self.message = message or f"Must have at least {length} characters."
+        self.message = message or f'Must have at least {length} characters.'
 
     async def validate(self, value: Any) -> Optional[str]:
         if value is None:
             return None
-        if len(value) < self.length:
-            return self.message
-        return None
+        return None if len(value) >= self.length else self.message
 
 
 class MaxLength(AbstractValidator):
     def __init__(self, length: int, message: Optional[str] = None) -> None:
         self.length = length
-        self.message = message or f"Must have at most {length} characters."
+        self.message = message or f'Must have at most {length} characters.'
 
     async def validate(self, value: Any) -> Optional[str]:
         if value is None:
             return None
-        if len(value) > self.length:
-            return self.message
-        return None
+        return None if len(value) <= self.length else self.message
 
 
 class Range(AbstractValidator):
@@ -40,7 +34,7 @@ class Range(AbstractValidator):
                  message: Optional[str] = None) -> None:
         self.minimum = minimum
         self.maximum = maximum
-        self.message = message or f"Must be between {minimum} and {maximum}."
+        self.message = message or f'Must be between {minimum} and {maximum}.'
 
     async def validate(self, value: Any) -> Optional[str]:
         if value is None:
@@ -54,45 +48,42 @@ class Range(AbstractValidator):
 
 class Email(AbstractValidator):
     def __init__(self, message: Optional[str] = None) -> None:
-        self.message = message or "Must be a valid e-mail address."
+        self.pattern = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+        self.message = message or 'Must be a valid e-mail address.'
 
     async def validate(self, value: Any) -> Optional[str]:
-        if not isinstance(value, str) or not _EMAIL_RE.match(value):
-            return self.message
-        return None
+        if isinstance(value, str) and self.pattern.match(value):
+            return None
+        return self.message
 
 
 class Regex(AbstractValidator):
     def __init__(self, pattern: str, message: Optional[str] = None) -> None:
         self.pattern = re.compile(pattern)
-        self.message = message or f"Must match {pattern!r}."
+        self.message = message or f'Must match {pattern!r}.'
 
     async def validate(self, value: Any) -> Optional[str]:
-        if not isinstance(value, str) or not self.pattern.match(value):
-            return self.message
-        return None
+        if isinstance(value, str) and self.pattern.match(value):
+            return None
+        return self.message
 
 
 class Choices(AbstractValidator):
     def __init__(self, choices: Sequence[Any], message: Optional[str] = None) -> None:
-        self.choices = set(choices)
+        self.choices = list(choices)
         self.message = message or f"Must be one of: {', '.join(map(str, self.choices))}."
 
     async def validate(self, value: Any) -> Optional[str]:
-        if value not in self.choices:
-            return self.message
-        return None
+        return None if value in self.choices else self.message
 
 
 class TypeOf(AbstractValidator):
     def __init__(self, types: type | tuple[type, ...], message: Optional[str] = None) -> None:
         self.types = types
-        self.message = message or f"Must be of type {types}."
+        self.message = message or f'Must be of type {types}.'
 
     async def validate(self, value: Any) -> Optional[str]:
-        if not isinstance(value, self.types):
-            return self.message
-        return None
+        return None if isinstance(value, self.types) else self.message
 
 
 class Custom(AbstractValidator):
@@ -106,6 +97,4 @@ class Custom(AbstractValidator):
         outcome = self.check(value)
         if inspect.isawaitable(outcome):
             outcome = await outcome
-        if not outcome:
-            return self.message
-        return None
+        return None if outcome else self.message
