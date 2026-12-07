@@ -48,9 +48,9 @@ class ValidatorFactory:
     def __init__(self, context: Any) -> None:
         self.context = context
 
-    def create(self, type_name: str, **options: Any) -> AbstractValidator:
+    def create(self, type_name: str, configuration: Mapping[str, Any]) -> AbstractValidator:
         cls = self.context.get(f'forms.validator_type:{type_name}')
-        return cls(**options)
+        return cls(**configuration)
 
 
 class FormFactory:
@@ -98,7 +98,7 @@ class FormFactory:
             options['validators'] = [
                 validator if isinstance(validator, AbstractValidator)
                 else self.validator_factory.create(
-                    validator.pop('type'), **validator
+                    validator['type'], validator['configuration']
                 )
                 for validator in options['validators']
             ]
