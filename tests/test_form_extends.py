@@ -43,10 +43,10 @@ class TestFormFactoryExtends:
     async def test_derived_form_overrides_base_field(self):
         app = Application(modules=[WebFormsModule(), AppModule()])
         registration = app.get('web.form:registration')
-        assert len(registration.fields['email'].validators) == 1
+        assert len(registration.fields['email'].validators) == 2
 
     async def test_base_form_stays_unchanged(self):
         app = Application(modules=[WebFormsModule(), AppModule()])
         login = app.get('web.form:login')
-        assert len(login.fields['email'].validators) == 0
+        assert len(login.fields['email'].validators) == 1
         assert set(login.fields) == {'email', 'password'}
