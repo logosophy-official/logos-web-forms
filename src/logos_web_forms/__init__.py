@@ -23,10 +23,10 @@ FORM_PATTERN = r'web\.form\:(?P<name>.*)'
 class WebFormsModule(AbstractModule):
     """Registra tipos de field e formularios como recursos CDI.
 
-    - \'forms.field_type:<tipo>\' aponta apenas para a CLASSE (Class, sem
+    - 'forms.field_type:<tipo>' aponta apenas para a CLASSE (Class, sem
       instanciar); a criacao de instancias cabera a um factory.
-    - \'web.form:<nome>\' registra instancias prontas de Form.
-    - \'forms.field_type\' e \'web.form\' sao Groups lazy: qualquer
+    - 'web.form:<nome>' registra instancias prontas de Form.
+    - 'forms.field_type' e 'web.form' sao Groups lazy: qualquer
       consumidor descobre os recursos sem registro manual.
     """
 
@@ -69,7 +69,6 @@ __all__ = [
     'BooleanField',
     'EmailField',
     'Field',
-    'FieldFactory',  # placeholder removido abaixo
     'FloatField',
     'Form',
     'IntegerField',
