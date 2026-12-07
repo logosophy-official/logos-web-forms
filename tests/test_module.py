@@ -3,14 +3,13 @@ from __future__ import annotations
 from logos_cdi import AbstractModule, Application, Container
 
 from logos_web_forms import (
-    BUILTIN_FIELDS,
+    BooleanField,
     EmailField,
     Field,
     FloatField,
     Form,
     IntegerField,
     StringField,
-    BooleanField,
     WebFormsModule,
 )
 from logos_web_forms.validators import MinLength
@@ -29,7 +28,7 @@ class UserModule(AbstractModule):
 
 
 class TestWebFormsModule:
-    def test_registers_only_builtin_field_types_as_classes(self):
+    def test_field_types_resolve_to_classes(self):
         app = Application(modules=[WebFormsModule()])
         expected = {
             'string': StringField,
@@ -49,13 +48,13 @@ class TestWebFormsModule:
     def test_group_lists_field_types(self):
         app = Application(modules=[WebFormsModule()])
         group = app.get('forms.field_type')
-        assert set(group) == set(BUILTIN_FIELDS)
+        assert set(group) == {'string', 'email', 'integer', 'float', 'boolean'}
 
     def test_user_declared_form_is_discovered(self):
         app = Application(modules=[WebFormsModule(), UserModule()])
-        assert app.get('web.form:login') is app.get('web.form').get('login')
         resolved = app.get('web.form:login')
         assert isinstance(resolved, Form)
+        assert app.get('web.form').get('login') is resolved
 
     async def test_user_form_validates(self):
         app = Application(modules=[WebFormsModule(), UserModule()])

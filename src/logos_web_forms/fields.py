@@ -41,13 +41,3 @@ class BooleanField(Field):
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(bool, **kwargs)
-
-
-#: Tipos de field built-in registrados como servicos forms.field_type:<nome>.
-BUILTIN_FIELDS: dict[str, str] = {
-    'string': 'logos_web_forms.fields.StringField',
-    'email': 'logos_web_forms.fields.EmailField',
-    'integer': 'logos_web_forms.fields.IntegerField',
-    'float': 'logos_web_forms.fields.FloatField',
-    'boolean': 'logos_web_forms.fields.BooleanField',
-}
