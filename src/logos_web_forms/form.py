@@ -29,6 +29,14 @@ class Form(AbstractForm):
     def resolve(self, context: Any, name: str = 'anonymous') -> Form:
         return self
 
+    def extend(self, fields: Mapping[str, Field]) -> Form:
+        """Deriva um novo Form com os fields atuais mais os recebidos.
+
+        O Form original permanece inalterado; fields com o mesmo nome
+        sao substituidos apenas na derivacao.
+        """
+        return Form({**self.fields, **fields})
+
     async def validate(self, data: Mapping[str, Any]) -> ValidationResult:
         results = [await field.validate(data) for field in self.fields.values()]
         return self._build_result(results)
