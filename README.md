@@ -1,25 +1,42 @@
 # logos-web-forms
 
 Biblioteca pura de validacao de formularios server-side para o ecossistema logos.
-Formularios e tipos de field sao recursos CDI nomeados (`web.form:<nome>`,
-`forms.field_type:<tipo>`), resolvidos preguicosamente em contextos hierarquicos.
 Zero dependencias alem de logos-cdi, agnostica de framework web e de HTML.
 API totalmente assincrona.
 
+## Recursos registrados pelo modulo
+
+O \`WebFormsModule\` nao recebe parametros: ele apenas cadastra as classes de
+field como \`Class\` e os Groups de descoberta.
+
+- \`forms.field_type:<tipo>\` — a CLASSE do field (nunca uma instancia):
+  \`string\`, \`email\`, \`integer\`, \`float\`, \`boolean\`
+- \`forms.field_type\` — Group lazy com todos os tipos
+- \`web.form\` — Group lazy com todos os formularios
+
+Formularios NAO sao cadastrados pelo modulo: o usuario declara
+\`web.form:<nome>\` no proprio Container, como qualquer recurso CDI.
+
 ## Exemplo
 
-```python
+\`\`\`python
 import asyncio
-from logos_cdi import Application
+from logos_cdi import AbstractModule, Application, Container
 from logos_web_forms import Field, Form, WebFormsModule
 from logos_web_forms.validators import Email, MinLength
 
-login = Form({
-    'email': Field(str, required=True, validators=[Email()]),
-    'password': Field(str, required=True, validators=[MinLength(8)]),
-})
 
-app = Application(modules=[WebFormsModule({'login': login})])
+class AppModule(AbstractModule):
+    def define_context(self, context):
+        return context.nested(Container({
+            'web.form:login': Form({
+                'email': Field(str, required=True, validators=[Email()]),
+                'password': Field(str, required=True, validators=[MinLength(8)]),
+            }),
+        }))
+
+
+app = Application(modules=[WebFormsModule(), AppModule()])
 
 async def main():
     form = app.get('web.form:login')
@@ -27,17 +44,10 @@ async def main():
     assert result.valid
 
 asyncio.run(main())
-```
-
-## Tipos de field
-
-Tipos built-in sao registrados como `forms.field_type:<tipo>` apontando apenas
-para a classe (`Class`, sem instanciar): `string`, `email`, `integer`,
-`float`, `boolean`. A criacao de instancias a partir dos tipos registrados
-cabe a um factory (proxima iteracao).
+\`\`\`
 
 ## Desenvolvimento
 
 - Gerenciador: uv (build wheel only)
-- Testes: `uv run pytest -q` (pytest-asyncio em modo auto)
-- Publicacao: tag `v*` dispara publish no Gemfury (CI)
+- Testes: \`uv run pytest -q\` (pytest-asyncio em modo auto)
+- Publicacao: tag \`v*\` dispara publish no Gemfury (CI)
