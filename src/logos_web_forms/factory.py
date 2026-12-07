@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, Optional
 
 from .abstract import AbstractValidator
 from .field import Field
@@ -49,13 +49,22 @@ class FormFactory:
     o FieldFactory e o ValidatorFactory.
     """
 
-    def __init__(self, field_factory: FieldFactory,
+    def __init__(self, context: Any, field_factory: FieldFactory,
                  validator_factory: ValidatorFactory) -> None:
+        self.context = context
         self.field_factory = field_factory
         self.validator_factory = validator_factory
 
-    def create(self, fields: Mapping[str, Any]) -> Form:
-        return Form({name: self._build_field(spec) for name, spec in fields.items()})
+    def create(self, fields: Mapping[str, Any], extends: Optional[str] = None) -> Form:
+        """Gera um Form da spec; com extends, deriva do form base registrado.
+
+        O nome em extends e um recurso do contexto (ex.: web.form:login);
+        fields com o mesmo nome sobrescrevem os do base apenas na derivacao.
+        """
+        built = Form({name: self._build_field(spec) for name, spec in fields.items()})
+        if extends is None:
+            return built
+        return self.context.get(extends).extend(built.fields)
 
     def _build_field(self, spec: Any) -> Field:
         if isinstance(spec, Field):

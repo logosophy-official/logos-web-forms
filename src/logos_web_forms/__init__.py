@@ -52,6 +52,7 @@ class WebFormsModule(AbstractModule):
             'forms.field_factory': Service('logos_web_forms.factory.FieldFactory', {'context': Reference('context')}),
             'forms.validator_factory': Service('logos_web_forms.factory.ValidatorFactory', {'context': Reference('context')}),
             'forms.form_factory': Service('logos_web_forms.factory.FormFactory', {
+                'context': Reference('context'),
                 'field_factory': Reference('forms.field_factory'),
                 'validator_factory': Reference('forms.validator_factory'),
             }),
