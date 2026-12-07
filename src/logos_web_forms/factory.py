@@ -43,5 +43,10 @@ class FormFactory:
             options['item'] = self._build_field(options['item'])
         if isinstance(options.get('form'), Mapping):
             options['form'] = self.create(options['form'])
+        if 'configurations' in options:
+            options['configurations'] = {
+                name: self.create(spec) if isinstance(spec, Mapping) else spec
+                for name, spec in options['configurations'].items()
+            }
         type_name = options.pop('type')
         return self.field_factory.create(type_name, **options)

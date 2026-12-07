@@ -27,6 +27,7 @@ class WebFormsModule(AbstractModule):
             'forms.field_type:boolean': Class('logos_web_forms.fields.BooleanField'),
             'forms.field_type:object': Class('logos_web_forms.fields.ObjectField'),
             'forms.field_type:array': Class('logos_web_forms.fields.ArrayField'),
+            'forms.field_type:typed_object': Class('logos_web_forms.fields.TypedObjectField'),
             'forms.field_factory': Service('logos_web_forms.factory.FieldFactory', {'context': Reference('context')}),
             'forms.form_factory': Service('logos_web_forms.factory.FormFactory', {'field_factory': Reference('forms.field_factory')}),
         }))

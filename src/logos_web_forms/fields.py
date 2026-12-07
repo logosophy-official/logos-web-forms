@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from .abstract import AbstractValidator
 from .field import Field
@@ -82,3 +82,37 @@ class ArrayField(Field):
         if errors:
             return value, errors
         return clean, []
+
+
+class TypedObjectField(Field):
+    """Campo polimorfico: object com type e configuration.
+
+    Na declaracao recebe um mapeamento configurations (nome do tipo ->
+    Form). Ao receber os dados, o valor de type seleciona contra qual
+    Form a configuration e validada.
+    """
+
+    def __init__(self, configurations: Mapping[str, Form], **kwargs: Any) -> None:
+        self.configurations = dict(configurations)
+        super().__init__(dict, **kwargs)
+
+    async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
+        if not isinstance(value, Mapping):
+            return value, ['Must be a mapping with type and configuration.']
+        data_type = value.get('type')
+        if not isinstance(data_type, str) or data_type not in self.configurations:
+            known = ', '.join(sorted(self.configurations))
+            return value, [f'Unknown type: {data_type!r}. Known types: {known}.']
+        configuration = value.get('configuration', {})
+        if not isinstance(configuration, Mapping):
+            return value, ['configuration must be a mapping.']
+        result = await self.configurations[data_type].validate(configuration)
+        if result.valid:
+            return {'type': data_type, 'configuration': result.clean}, []
+        errors = [
+            f'configuration.{sub_name}: {message}'
+            for sub_name, messages in result.errors.items()
+            for message in messages
+        ]
+        return value, errors
+
