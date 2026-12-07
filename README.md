@@ -10,15 +10,14 @@ API totalmente assincrona.
 
 ```python
 import asyncio
-from logos_cdi import Application, Reference
-from logos_web_forms import WebFormsModule, Field
-from logos_web_forms.validators import MinLength
+from logos_cdi import Application
+from logos_web_forms import Field, Form, WebFormsModule
+from logos_web_forms.validators import Email, MinLength
 
-# Form declarativo: cada tipo de field e um servico (forms.field_type:<tipo>)
-login = {
-    'email': Reference('forms.field_type:email'),
+login = Form({
+    'email': Field(str, required=True, validators=[Email()]),
     'password': Field(str, required=True, validators=[MinLength(8)]),
-}
+})
 
 app = Application(modules=[WebFormsModule({'login': login})])
 
@@ -30,8 +29,12 @@ async def main():
 asyncio.run(main())
 ```
 
-Tipos de field built-in (registrados como `forms.field_type:<tipo>`):
-`string`, `email`, `integer`, `float`, `boolean`.
+## Tipos de field
+
+Tipos built-in sao registrados como `forms.field_type:<tipo>` apontando apenas
+para a classe (`Class`, sem instanciar): `string`, `email`, `integer`,
+`float`, `boolean`. A criacao de instancias a partir dos tipos registrados
+cabe a um factory (proxima iteracao).
 
 ## Desenvolvimento
 
