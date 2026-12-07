@@ -1,22 +1,24 @@
 # logos-web-forms
 
 Biblioteca pura de validacao de formularios server-side para o ecossistema logos.
-Formularios e campos sao recursos CDI nomeados (`web.form:<nome>`), resolvidos
-preguicosamente em contextos hierarquicos. Zero dependencias alem de logos-cdi,
-agnostica de framework web e de HTML. API totalmente assincrona.
+Formularios e tipos de field sao recursos CDI nomeados (`web.form:<nome>`,
+`forms.field_type:<tipo>`), resolvidos preguicosamente em contextos hierarquicos.
+Zero dependencias alem de logos-cdi, agnostica de framework web e de HTML.
+API totalmente assincrona.
 
 ## Exemplo
 
 ```python
 import asyncio
-from logos_cdi import Application
-from logos_web_forms import WebFormsModule, Form, Field
-from logos_web_forms.validators import MinLength, Email
+from logos_cdi import Application, Reference
+from logos_web_forms import WebFormsModule, Field
+from logos_web_forms.validators import MinLength
 
-login = Form({
-    'email': Field(str, required=True, validators=[Email()]),
+# Form declarativo: cada tipo de field e um servico (forms.field_type:<tipo>)
+login = {
+    'email': Reference('forms.field_type:email'),
     'password': Field(str, required=True, validators=[MinLength(8)]),
-})
+}
 
 app = Application(modules=[WebFormsModule({'login': login})])
 
@@ -27,6 +29,9 @@ async def main():
 
 asyncio.run(main())
 ```
+
+Tipos de field built-in (registrados como `forms.field_type:<tipo>`):
+`string`, `email`, `integer`, `float`, `boolean`.
 
 ## Desenvolvimento
 
