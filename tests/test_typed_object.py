@@ -36,7 +36,7 @@ class TestTypedObjectField:
             'service': {'type': 'ftp', 'configuration': {}},
         })
         assert len(errors) == 1
-        assert errors[0].startswith('Unknown type:')
+        assert 'Must be one of:' in errors[0]
 
     async def test_invalid_configuration_reports_prefixed_errors(self):
         f = self._field()
@@ -89,4 +89,4 @@ class TestTypedObjectViaFormFactory:
             },
         })
         bad = await form.validate({'service': {'type': 'sms', 'configuration': {}}})
-        assert bad.errors['service'][0].startswith('Unknown type:')
+        assert 'Must be one of:' in bad.errors['service'][0]

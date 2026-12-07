@@ -5,7 +5,7 @@ from typing import Any, Mapping, Sequence
 from .abstract import AbstractValidator
 from .field import Field
 from .form import Form
-from .validators import Email
+from .validators import Choices, Email
 
 
 class StringField(Field):
@@ -94,15 +94,18 @@ class TypedObjectField(Field):
 
     def __init__(self, configurations: Mapping[str, Form], **kwargs: Any) -> None:
         self.configurations = dict(configurations)
+        self.type_validator = Choices(sorted(self.configurations))
         super().__init__(dict, **kwargs)
 
     async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
         if not isinstance(value, Mapping):
             return value, ['Must be a mapping with type and configuration.']
         data_type = value.get('type')
-        if not isinstance(data_type, str) or data_type not in self.configurations:
-            known = ', '.join(sorted(self.configurations))
-            return value, [f'Unknown type: {data_type!r}. Known types: {known}.']
+        if not isinstance(data_type, str):
+            return value, [f'type must be a string, got {data_type!r}.']
+        type_error = await self.type_validator.validate(data_type)
+        if type_error is not None:
+            return value, [type_error]
         configuration = value.get('configuration', {})
         if not isinstance(configuration, Mapping):
             return value, ['configuration must be a mapping.']
