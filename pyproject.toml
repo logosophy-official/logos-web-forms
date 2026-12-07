@@ -1,0 +1,33 @@
+[project]
+name = "logos-web-forms"
+version = "0.1.0"
+description = "Biblioteca de validacao de formularios server-side como recursos CDI do ecossistema logos (agnostica de framework)"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "logos-cdi",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[build-system]
+requires = ["uv_build>=0.7.19"]
+build-backend = "uv_build"
+
+[tool.uv]
+build-backend-module-name = "logos_web_forms"
+
+[[tool.uv.index]]
+name = "fury"
+url = "https://pypi.fury.io/logosophy/"
+default = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/logos_web_forms"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
