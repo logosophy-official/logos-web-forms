@@ -9,21 +9,28 @@ from logos_web_forms.validators import Email, MinLength
 class TestValidatorFactory:
     def test_creates_instance_from_registered_type(self):
         app = Application(modules=[WebFormsModule()])
-        validator = app.get('forms.validator_factory').create('min_length', {'length': 3})
+        validator = app.get('forms.validator_factory').create('string:min_length', {'length': 3})
         assert isinstance(validator, MinLength)
         assert validator.length == 3
 
     def test_group_lists_validator_types(self):
         app = Application(modules=[WebFormsModule()])
         group = app.get('forms.validator_type')
-        assert {'min_length', 'max_length', 'range', 'email', 'regex', 'choices', 'type_of', 'custom'} <= set(group)
+        assert {'string:min_length', 'string:max_length', 'string:regex', 'string:email',
+                'number:range', 'any:choices', 'any:type_of', 'any:custom'} <= set(group)
 
+
+    def test_group_per_type_lists_its_validators(self):
+        app = Application(modules=[WebFormsModule()])
+        assert set(app.get('forms.validator_type:string')) == {'min_length', 'max_length', 'regex', 'email'}
+        assert set(app.get('forms.validator_type:number')) == {'range'}
+        assert set(app.get('forms.validator_type:any')) == {'choices', 'type_of', 'custom'}
     def test_type_not_registered_raises(self):
         import pytest
         from logos_cdi import ResourceNotFoundException
         app = Application(modules=[WebFormsModule()])
         with pytest.raises(ResourceNotFoundException):
-            app.get('forms.validator_factory').create('unknown', {})
+            app.get('forms.validator_factory').create('string:unknown', {})
 
 
 class TestValidatorSpecInFormFactory:
@@ -34,7 +41,7 @@ class TestValidatorSpecInFormFactory:
                 'type': 'string',
                 'required': True,
                 'validators': [
-                    {'type': 'min_length', 'configuration': {'length': 8}},
+                    {'type': 'string:min_length', 'configuration': {'length': 8}},
                     {'type': 'regex', 'configuration': {'pattern': r'^[a-z]+
                 ],
             },

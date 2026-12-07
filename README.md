@@ -11,7 +11,7 @@ fabricas, num Container literal e declarativo.
 
 - `forms.field_type:<tipo>` - a CLASSE do field (nunca uma instancia):
   `string`, `email`, `integer`, `float`, `boolean`, `object`, `array`, `typed_object`
-- `forms.validator_type:<nome>` - a CLASSE do validator:
+  `min_length`, `max_length`, `range`, `email`, `regex`, `choices`, `type_of`, `custom`
   `min_length`, `max_length`, `range`, `email`, `regex`, `choices`, `type_of`, `custom`
 - `forms.field_factory`, `forms.validator_factory`, `forms.form_factory` - fabricas
 - Groups lazy `forms.field_type`, `forms.validator_type` e `web.form` para descoberta
