@@ -11,6 +11,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest",
+    "pytest-asyncio",
 ]
 
 [build-system]
@@ -25,9 +26,7 @@ name = "fury"
 url = "https://pypi.fury.io/logosophy/"
 default = true
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/logos_web_forms"]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+asyncio_mode = "auto"
