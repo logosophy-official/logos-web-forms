@@ -42,10 +42,13 @@ class TestWebFormsModule:
     def test_no_shared_instances_between_forms(self):
         # Tipos apontam para classes; cada form cria seus proprios fields.
         app = Application(modules=[WebFormsModule()])
-        f1 = app.get('forms.field_type:email')('x')
-        f2 = app.get('forms.field_type:email')('y')
+        email_cls = app.get('forms.field_type:email')
+        f1 = email_cls()
+        f1.name = 'email_login'
+        f2 = email_cls()
+        f2.name = 'email_signup'
         assert f1 is not f2
-        assert f1.name == 'x' and f2.name == 'y'
+        assert f1.name == 'email_login' and f2.name == 'email_signup'
 
     def test_custom_field_type_registration(self):
         app = Application(modules=[WebFormsModule(
