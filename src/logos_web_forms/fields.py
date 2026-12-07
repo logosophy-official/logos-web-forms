@@ -16,6 +16,7 @@ def flatten(errors: Mapping[str, list[str]], prefix: str = '') -> list[str]:
 
 
 class StringField(Field):
+    validator_group = 'string'
     """Campo de texto simples (str)."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -31,6 +32,7 @@ class EmailField(StringField):
 
 
 class IntegerField(Field):
+    validator_group = 'number'
     """Campo numerico inteiro (int), com coercion a partir de str."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -38,6 +40,7 @@ class IntegerField(Field):
 
 
 class FloatField(Field):
+    validator_group = 'number'
     """Campo numerico real (float), com coercion a partir de str/int."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -45,6 +48,7 @@ class FloatField(Field):
 
 
 class BooleanField(Field):
+    validator_group = 'any'
     """Campo booleano."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -52,6 +56,7 @@ class BooleanField(Field):
 
 
 class ObjectField(Field):
+    validator_group = 'any'
     """Campo aninhado: valida um sub-dicionario contra um Form."""
 
     def __init__(self, form: Form, **kwargs: Any) -> None:
@@ -66,6 +71,7 @@ class ObjectField(Field):
 
 
 class ArrayField(Field):
+    validator_group = 'any'
     """Campo de lista: valida cada elemento contra um field item."""
 
     def __init__(self, item: Field, **kwargs: Any) -> None:
@@ -83,6 +89,7 @@ class ArrayField(Field):
 
 
 class TypedObjectField(Field):
+    validator_group = 'any'
     """Campo polimorfico: object com os fields type e configuration.
 
     Na declaracao recebe configurations (nome do tipo -> Form). Na

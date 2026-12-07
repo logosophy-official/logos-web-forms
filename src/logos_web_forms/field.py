@@ -13,14 +13,26 @@ class Field(AbstractField):
     typed_object) sobrescrevem validate_value.
     """
 
+    #: Grupo de validadores aceitos por este field; None aceita qualquer um.
+    validator_group: Optional[str] = None
+
     def __init__(self, type: Optional[type] = None, *, required: bool = False,
                  default: Any = None, validators: Sequence[AbstractValidator] = (),
                  message: Optional[str] = None) -> None:
         self.type = type
         self.required = required
         self.default = default
-        self.validators = tuple(validators)
         self.message = message
+        self.validators = self._accepted(validators)
+
+    def _accepted(self, validators: Sequence[AbstractValidator]) -> tuple[AbstractValidator, ...]:
+        for validator in validators:
+            group = getattr(validator, 'group', 'any')
+            if self.validator_group is not None and group not in ('any', self.validator_group):
+                raise TypeError(
+                    f'{type(self).__name__} accepts {self.validator_group!r} or 'any' '
+                    f'validators, got {group!r}: {type(validator).__name__}.')
+        return tuple(validators)
 
     async def validate(self, data: Mapping[str, Any]) -> Tuple[Any, list[str]]:
         if getattr(self, 'name', None) not in data:

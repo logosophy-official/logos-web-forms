@@ -8,6 +8,7 @@ from .abstract import AbstractValidator
 
 
 class MinLength(AbstractValidator):
+    group = 'string'
     def __init__(self, length: int, message: Optional[str] = None) -> None:
         self.length = length
         self.message = message or f'Must have at least {length} characters.'
@@ -19,6 +20,7 @@ class MinLength(AbstractValidator):
 
 
 class MaxLength(AbstractValidator):
+    group = 'string'
     def __init__(self, length: int, message: Optional[str] = None) -> None:
         self.length = length
         self.message = message or f'Must have at most {length} characters.'
@@ -30,6 +32,7 @@ class MaxLength(AbstractValidator):
 
 
 class Range(AbstractValidator):
+    group = 'number'
     def __init__(self, minimum: Optional[float] = None, maximum: Optional[float] = None,
                  message: Optional[str] = None) -> None:
         self.minimum = minimum
@@ -47,6 +50,7 @@ class Range(AbstractValidator):
 
 
 class Email(AbstractValidator):
+    group = 'string'
     def __init__(self, message: Optional[str] = None) -> None:
         self.pattern = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
         self.message = message or 'Must be a valid e-mail address.'
@@ -58,6 +62,7 @@ class Email(AbstractValidator):
 
 
 class Regex(AbstractValidator):
+    group = 'string'
     def __init__(self, pattern: str, message: Optional[str] = None) -> None:
         self.pattern = re.compile(pattern)
         self.message = message or f'Must match {pattern!r}.'
@@ -69,6 +74,7 @@ class Regex(AbstractValidator):
 
 
 class Choices(AbstractValidator):
+    group = 'any'
     def __init__(self, choices: Sequence[Any], message: Optional[str] = None) -> None:
         self.choices = list(choices)
         self.message = message or f"Must be one of: {', '.join(map(str, self.choices))}."
@@ -78,6 +84,7 @@ class Choices(AbstractValidator):
 
 
 class TypeOf(AbstractValidator):
+    group = 'any'
     def __init__(self, types: type | tuple[type, ...], message: Optional[str] = None) -> None:
         self.types = types
         self.message = message or f'Must be of type {types}.'
@@ -87,6 +94,7 @@ class TypeOf(AbstractValidator):
 
 
 class Custom(AbstractValidator):
+    group = 'any'
     """Validador com callable livre: aceita checagem sincrona ou assincrona."""
 
     def __init__(self, check: Callable[[Any], Any], message: str) -> None:
