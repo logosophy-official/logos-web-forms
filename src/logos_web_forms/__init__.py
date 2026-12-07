@@ -24,4 +24,5 @@ class WebFormsModule(AbstractModule):
             'forms.field_type:float': Class('logos_web_forms.fields.FloatField'),
             'forms.field_type:boolean': Class('logos_web_forms.fields.BooleanField'),
             'forms.field_type:object': Class('logos_web_forms.fields.ObjectField'),
+            'forms.field_type:array': Class('logos_web_forms.fields.ArrayField'),
         }))

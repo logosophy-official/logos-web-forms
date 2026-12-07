@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence, Tuple
+from typing import Any, Sequence
 
 from .abstract import AbstractValidator
-from .field import Field, _MISSING
+from .field import Field
 from .form import Form
 from .validators import Email
 
@@ -51,13 +51,7 @@ class ObjectField(Field):
         self.form = form
         super().__init__(dict, **kwargs)
 
-    async def validate(self, data: Mapping[str, Any]) -> Tuple[Any, list[str]]:
-        name = getattr(self, 'name', None)
-        value = data.get(name, _MISSING) if name is not None else _MISSING
-        if value is _MISSING:
-            if self.required:
-                return self.default, ['Required field.']
-            return self.default, []
+    async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
         result = await self.form.validate(value)
         if result.valid:
             return result.clean, []
@@ -67,3 +61,24 @@ class ObjectField(Field):
             for message in messages
         ]
         return value, errors
+
+
+class ArrayField(Field):
+    """Campo de lista: valida cada elemento contra um field item."""
+
+    def __init__(self, item: Field, **kwargs: Any) -> None:
+        self.item = item
+        super().__init__(list, **kwargs)
+
+    async def validate_value(self, value: Any) -> tuple[Any, list[str]]:
+        clean: list[Any] = []
+        errors: list[str] = []
+        for index, element in enumerate(value):
+            element_clean, element_errors = await self.item.validate_value(element)
+            if element_errors:
+                errors.extend(f'{index}: {error}' for error in element_errors)
+            else:
+                clean.append(element_clean)
+        if errors:
+            return value, errors
+        return clean, []
