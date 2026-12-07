@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field as dc_field
 from typing import Any, Mapping
 
-from .abstract import AbstractForm, AbstractResourceLike
+from .abstract import AbstractForm
 from .field import Field
 
 
