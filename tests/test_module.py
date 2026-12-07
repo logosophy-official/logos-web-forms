@@ -5,7 +5,7 @@ from logos_cdi import AbstractModule, Application, Container
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field
 from logos_web_forms.fields import (
-    BooleanField, EmailField, FloatField, IntegerField, StringField,
+    BooleanField, EmailField, FloatField, IntegerField, ObjectField, StringField,
 )
 from logos_web_forms.form import Form
 from logos_web_forms.validators import MinLength
@@ -32,6 +32,7 @@ class TestWebFormsModule:
             'integer': IntegerField,
             'float': FloatField,
             'boolean': BooleanField,
+            'object': ObjectField,
         }
         for name, cls in expected.items():
             assert app.get(f'forms.field_type:{name}') is cls
@@ -44,7 +45,7 @@ class TestWebFormsModule:
     def test_group_lists_field_types(self):
         app = Application(modules=[WebFormsModule()])
         group = app.get('forms.field_type')
-        assert set(group) == {'string', 'email', 'integer', 'float', 'boolean'}
+        assert set(group) == {'string', 'email', 'integer', 'float', 'boolean', 'object'}
 
     def test_user_declared_form_is_discovered(self):
         app = Application(modules=[WebFormsModule(), UserModule()])
