@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from logos_cdi import AbstractModule, Class, Container, Group
+from logos_cdi import (
+    AbstractModule, Class, Container, Group, Reference, Service,
+)
 
 
 class WebFormsModule(AbstractModule):
@@ -10,8 +12,8 @@ class WebFormsModule(AbstractModule):
 
     O Container e literal: nenhum recurso e cadastrado em loop ou via
     API imperativa, e nada fica fora dele. Formularios sao declarados
-    pelo usuario no proprio Container ('web.form:<nome>') e descobertos
-    pelo Group 'web.form'.
+    pelo usuario no proprio Container (web.form:<nome>), como instancia
+    de Form ou via Call a fabrica, e descobertos pelo Group web.form.
     """
 
     def define_context(self, context: Any) -> Any:
@@ -25,4 +27,6 @@ class WebFormsModule(AbstractModule):
             'forms.field_type:boolean': Class('logos_web_forms.fields.BooleanField'),
             'forms.field_type:object': Class('logos_web_forms.fields.ObjectField'),
             'forms.field_type:array': Class('logos_web_forms.fields.ArrayField'),
+            'forms.field_factory': Service('logos_web_forms.factory.FieldFactory', {'context': Reference('context')}),
+            'forms.form_factory': Service('logos_web_forms.factory.FormFactory', {'field_factory': Reference('forms.field_factory')}),
         }))
