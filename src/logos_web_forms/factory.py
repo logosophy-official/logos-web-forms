@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from .abstract import AbstractValidator
 from .field import Field
 from .form import Form
 
@@ -21,6 +22,21 @@ class FieldFactory:
         return cls(**options)
 
 
+class ValidatorFactory:
+    """Cria instancias de validador a partir dos tipos registrados.
+
+    O recurso forms.validator:<nome> aponta apenas para a classe;
+    quem materializa a instancia com options e este factory.
+    """
+
+    def __init__(self, context: Any) -> None:
+        self.context = context
+
+    def create(self, name: str, **options: Any) -> AbstractValidator:
+        cls = self.context.get(f'forms.validator:{name}')
+        return cls(**options)
+
+
 class FormFactory:
     """Gera um Form a partir de uma spec declarativa de fields.
 
@@ -29,11 +45,21 @@ class FormFactory:
     expandidas recursivamente. Usa internamente o FieldFactory.
     """
 
-    def __init__(self, field_factory: FieldFactory) -> None:
+    def __init__(self, field_factory: FieldFactory,
+                 validator_factory: ValidatorFactory) -> None:
         self.field_factory = field_factory
+        self.validator_factory = validator_factory
 
     def create(self, fields: Mapping[str, Any]) -> Form:
         return Form({name: self._build_field(spec) for name, spec in fields.items()})
+
+    def _build_validator(self, spec: Any) -> AbstractValidator:
+        if isinstance(spec, AbstractValidator):
+            return spec
+        if isinstance(spec, str):
+            return self.validator_factory.create(spec)
+        ((name, options),) = spec.items()
+        return self.validator_factory.create(name, **options)
 
     def _build_field(self, spec: Any) -> Field:
         if isinstance(spec, Field):
@@ -43,6 +69,10 @@ class FormFactory:
             options['item'] = self._build_field(options['item'])
         if isinstance(options.get('form'), Mapping):
             options['form'] = self.create(options['form'])
+        if 'validators' in options:
+            options['validators'] = [
+                self._build_validator(v) for v in options['validators']
+            ]
         if 'configurations' in options:
             options['configurations'] = {
                 name: self.create(spec) if isinstance(spec, Mapping) else spec
