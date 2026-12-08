@@ -13,11 +13,11 @@ class AbstractValidator(ABC):
 
 
 class AbstractField(ABC):
-    """Contrato de um campo de formulario (assincrono)."""
+    """Contrato de um campo de formulario (assincrono): valida um unico valor."""
 
     @abstractmethod
-    def validate(self, data: Mapping[str, Any]) -> Awaitable[Tuple[Any, list[str]]]:
-        """Recebe o dict de entrada e devolve (valor limpo, erros)."""
+    def validate_value(self, value: Any) -> Awaitable[Tuple[Any, list[str]]]:
+        """Valida um valor e devolve (valor limpo, erros)."""
         raise NotImplementedError
 
 

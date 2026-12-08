@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence, Tuple
+from typing import Any, Optional, Sequence, Tuple
 
 from .abstract import AbstractField, AbstractValidator
 
 
 class Field(AbstractField):
-    """Campo de formulario: tipo, obrigatoriedade, default e validadores.
+    """Campo de formulario: valida um unico valor com tipo, default e validadores.
 
-    validate(data) extrai o valor pelo nome e delega a validate_value(value),
-    que valida um unico valor. Subclasses compostas (object, array,
-    typed_object) sobrescrevem validate_value.
+    O campo nao conhece o proprio nome: quem extrai o valor do dict de
+    entrada e o Form, que tambem decide obrigatoriedade. Subclasses
+    compostas (object, array, typed_object) sobrescrevem validate_value.
     """
 
     #: Grupo de validadores aceitos por este field; None aceita qualquer um.
@@ -33,11 +33,6 @@ class Field(AbstractField):
                     f"{type(self).__name__} accepts {self.validator_group!r} or 'any' "
                     f"validators, got {group!r}: {type(validator).__name__}")
         return tuple(validators)
-
-    async def validate(self, data: Mapping[str, Any]) -> Tuple[Any, list[str]]:
-        if getattr(self, 'name', None) not in data:
-            return self.default, ['Required field.'] if self.required else []
-        return await self.validate_value(data[self.name])
 
     async def validate_value(self, value: Any) -> Tuple[Any, list[str]]:
         if value is None and not self.required:

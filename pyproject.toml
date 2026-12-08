@@ -5,7 +5,7 @@ description = "Biblioteca de validacao de formularios server-side como recursos 
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "logos-cdi",
+    "logos-cdi==0.6.0",
 ]
 
 [dependency-groups]
@@ -19,12 +19,19 @@ requires = ["uv_build>=0.7.19"]
 build-backend = "uv_build"
 
 [tool.uv]
-build-backend-module-name = "logos_web_forms"
+index-strategy = "unsafe-best-match"
+
+[tool.uv.build-backend]
+module-name = "logos_web_forms"
 
 [[tool.uv.index]]
 name = "fury"
 url = "https://pypi.fury.io/logosophy/"
 default = true
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple/"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

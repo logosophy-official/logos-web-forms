@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from logos_cdi import (
-    AbstractModule, Class, Container, Group, Reference, Service,
-)
+from logos_cdi.application import AbstractModule
+from logos_cdi.container import Container
+from logos_cdi.references import Class, Group, Reference
+from logos_cdi.resources import Service
 
 
 class WebFormsModule(AbstractModule):

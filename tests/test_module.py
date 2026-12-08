@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from logos_cdi import AbstractModule, Application, Container
+from logos_cdi.application import AbstractModule, Application
+from logos_cdi.container import Container
+from logos_cdi.references import Reference
 
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field
@@ -53,7 +55,13 @@ class TestWebFormsModule:
         app = Application(modules=[WebFormsModule(), UserModule()])
         resolved = app.get('web.form:login')
         assert isinstance(resolved, Form)
-        assert app.get('web.form').get('login') is resolved
+        assert set(app.get('web.form')) == {'login'}
+
+    def test_lazy_group_lists_references_not_resolved_instances(self):
+        app = Application(modules=[WebFormsModule(), UserModule()])
+        group = app.get('web.form')
+        assert set(group) == {'login'}
+        assert isinstance(group['login'], Reference)
 
     async def test_user_form_validates(self):
         app = Application(modules=[WebFormsModule(), UserModule()])

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from logos_cdi import AbstractModule, Application, Call, Container, Parameter
+from logos_cdi.application import AbstractModule, Application
+from logos_cdi.container import Container
+from logos_cdi.references import Call
+from logos_cdi.resources import Parameter
 
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field
@@ -18,7 +21,7 @@ class TestFieldFactory:
 
     def test_type_not_registered_raises(self):
         import pytest
-        from logos_cdi import ResourceNotFoundException
+        from logos_cdi.error import ResourceNotFoundException
         app = Application(modules=[WebFormsModule()])
         with pytest.raises(ResourceNotFoundException):
             app.get('forms.field_factory').create('unknown')
