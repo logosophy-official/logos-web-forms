@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from logos_cdi import Application
+from logos_cdi.application import Application
 
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field

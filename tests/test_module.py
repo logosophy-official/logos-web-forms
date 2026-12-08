@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from logos_cdi import AbstractModule, Application, Container
+from logos_cdi.application import AbstractModule, Application
+from logos_cdi.container import Container
 
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field

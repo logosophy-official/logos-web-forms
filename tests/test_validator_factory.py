@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from logos_cdi import Application, ResourceNotFoundException
+from logos_cdi.application import Application
+from logos_cdi.error import ResourceNotFoundException
 
 from logos_web_forms import WebFormsModule
 from logos_web_forms.validators import Email, MinLength
