@@ -29,8 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: uv build --wheel --out-dir dist
-      - run: |
-          uv tool install fury==1.0.0
-          fury push --yes --no-input dist/*
+      - run: uv tool install twine
+      - run: twine upload --non-interactive --repository-url https://push.fury.io/logosophy/ dist/*
         env:
-          FURY_TOKEN: ${{ secrets.FURY_TOKEN }}
+          TWINE_USERNAME: logosophy
+          TWINE_PASSWORD: ${{ secrets.FURY_TOKEN }}
