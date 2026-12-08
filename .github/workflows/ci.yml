@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: uv build --wheel --out-dir dist
       - run: |
-          pipx install fury==1.0.0
+          uv tool install fury==1.0.0
           fury push --yes --no-input dist/*
         env:
           FURY_TOKEN: ${{ secrets.FURY_TOKEN }}
