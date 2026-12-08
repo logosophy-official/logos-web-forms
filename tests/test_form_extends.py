@@ -3,6 +3,9 @@ from __future__ import annotations
 from logos_cdi import AbstractModule, Application, Call, Container, Parameter
 
 from logos_web_forms import WebFormsModule
+from logos_web_forms.field import Field
+from logos_web_forms.form import Form
+from logos_web_forms.validators import MinLength
 
 
 class AppModule(AbstractModule):
@@ -50,3 +53,16 @@ class TestFormFactoryExtends:
         login = app.get('web.form:login')
         assert len(login.fields['email'].validators) == 1
         assert set(login.fields) == {'email', 'password'}
+
+
+class TestSharedFieldInstances:
+    async def test_same_field_instance_in_two_forms(self):
+        shared = Field(str, required=True, validators=[MinLength(8)])
+        first = Form({'email': shared})
+        second = Form({'login': shared})
+        ok = await first.validate({'email': 'user@example.com'})
+        assert ok.valid
+        bad = await second.validate({'login': 'abc'})
+        assert bad.errors == {'login': ['Must have at least 8 characters.']}
+        missing = await second.validate({})
+        assert missing.errors == {'login': ['Required field.']}

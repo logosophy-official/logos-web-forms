@@ -22,34 +22,26 @@ class TestTypedObjectField:
 
     async def test_valid_typed_object(self):
         f = self._field()
-        f.name = 'service'
-        value, errors = await f.validate({
-            'service': {'type': 'email_service', 'configuration': {'host': 'smtp.x', 'port': 587}},
-        })
+        value, errors = await f.validate_value(
+            {'type': 'email_service', 'configuration': {'host': 'smtp.x', 'port': 587}},
+        )
         assert errors == []
         assert value == {'type': 'email_service', 'configuration': {'host': 'smtp.x', 'port': 587}}
 
     async def test_unknown_type(self):
         f = self._field()
-        f.name = 'service'
-        _, errors = await f.validate({
-            'service': {'type': 'ftp', 'configuration': {}},
-        })
+        _, errors = await f.validate_value({'type': 'ftp', 'configuration': {}})
         assert len(errors) == 1
         assert 'Must be one of:' in errors[0]
 
     async def test_invalid_configuration_reports_prefixed_errors(self):
         f = self._field()
-        f.name = 'service'
-        _, errors = await f.validate({
-            'service': {'type': 'webhook_service', 'configuration': {}},
-        })
+        _, errors = await f.validate_value({'type': 'webhook_service', 'configuration': {}})
         assert errors == ['configuration.url: Required field.']
 
     async def test_not_a_mapping(self):
         f = self._field()
-        f.name = 'service'
-        _, errors = await f.validate({'service': 'oops'})
+        _, errors = await f.validate_value('oops')
         assert errors == ['Must be a mapping with type and configuration.']
 
 

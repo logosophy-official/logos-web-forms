@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field as dc_field
-from typing import Any, Mapping
+from typing import Any, Mapping, Tuple
 
 from .abstract import AbstractForm
 from .field import Field
@@ -19,12 +19,15 @@ class ValidationResult:
 
 
 class Form(AbstractForm):
-    """Formulario como recurso CDI: resolve para si mesmo e valida dados crus."""
+    """Formulario como recurso CDI: resolve para si mesmo e valida dados crus.
+
+    O nome pertence ao par (form, field): o Form extrai cada valor do dict
+    de entrada pelo nome e decide obrigatoriedade/default; o Field valida
+    apenas o valor, sem conhecer o proprio nome.
+    """
 
     def __init__(self, fields: Mapping[str, Field]) -> None:
         self.fields = dict(fields)
-        for name, field in self.fields.items():
-            field.name = name
 
     def resolve(self, context: Any, name: str = 'anonymous') -> Form:
         return self
@@ -33,19 +36,29 @@ class Form(AbstractForm):
         """Deriva um novo Form com os fields atuais mais os recebidos.
 
         O Form original permanece inalterado; fields com o mesmo nome
-        sao substituidos apenas na derivacao.
+        sao substituidos apenas na derivacao. Fields sao validadores de
+        valor puro e podem ser compartilhados entre forms.
         """
         return Form({**self.fields, **fields})
 
     async def validate(self, data: Mapping[str, Any]) -> ValidationResult:
-        results = [await field.validate(data) for field in self.fields.values()]
+        results = [await self._validate_field(name, field, data)
+                   for name, field in self.fields.items()]
         return self._build_result(results)
 
     async def validate_concurrent(self, data: Mapping[str, Any]) -> ValidationResult:
         """Variante que valida todos os campos concorrentemente."""
         results = await asyncio.gather(
-            *(field.validate(data) for field in self.fields.values()))
+            *(self._validate_field(name, field, data)
+              for name, field in self.fields.items()))
         return self._build_result(results)
+
+    async def _validate_field(self, name: str, field: Field,
+                              data: Mapping[str, Any]) -> Tuple[Any, list[str]]:
+        """Extrai o valor pelo nome do field e trata obrigatoriedade/default."""
+        if name not in data:
+            return field.default, ['Required field.'] if field.required else []
+        return await field.validate_value(data[name])
 
     def _build_result(self, results: list) -> ValidationResult:
         clean: dict[str, Any] = {}

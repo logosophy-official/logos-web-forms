@@ -11,40 +11,34 @@ from logos_web_forms.validators import Email, MinLength
 class TestTypedFields:
     async def test_string_field_coerces(self):
         f = StringField(required=True)
-        f.name = 'x'
-        value, errors = await f.validate({'x': 'abc'})
+        value, errors = await f.validate_value('abc')
         assert value == 'abc' and errors == []
 
     async def test_email_field_validates_by_default(self):
         f = EmailField()
-        f.name = 'x'
-        _, errors = await f.validate({'x': 'nope'})
+        _, errors = await f.validate_value('nope')
         assert errors
-        value, errors = await f.validate({'x': 'user@example.com'})
+        value, errors = await f.validate_value('user@example.com')
         assert errors == []
 
     async def test_email_field_merges_extra_validators(self):
         f = EmailField(validators=[MinLength(20)])
-        f.name = 'x'
-        _, errors = await f.validate({'x': 'a@b.co'})
+        _, errors = await f.validate_value('a@b.co')
         assert len(errors) == 1
 
     async def test_integer_field_coerces(self):
         f = IntegerField()
-        f.name = 'x'
-        value, errors = await f.validate({'x': '42'})
+        value, errors = await f.validate_value('42')
         assert value == 42 and errors == []
 
     async def test_float_field_coerces(self):
         f = FloatField()
-        f.name = 'x'
-        value, errors = await f.validate({'x': '1.5'})
+        value, errors = await f.validate_value('1.5')
         assert value == 1.5 and errors == []
 
     async def test_boolean_field(self):
         f = BooleanField()
-        f.name = 'x'
-        value, errors = await f.validate({'x': True})
+        value, errors = await f.validate_value(True)
         assert value is True and errors == []
 
 
@@ -54,29 +48,24 @@ class TestObjectField:
             'street': Field(str, required=True),
             'city': Field(str, required=True),
         })
-        f = ObjectField(form=address)
-        f.name = 'address'
-        return f
+        return ObjectField(form=address)
 
     async def test_valid_nested(self):
         f = self._address_field()
-        value, errors = await f.validate({
-            'address': {'street': 'Rua A', 'city': 'Cidade B'},
-        })
+        value, errors = await f.validate_value({'street': 'Rua A', 'city': 'Cidade B'})
         assert errors == []
         assert value == {'street': 'Rua A', 'city': 'Cidade B'}
 
     async def test_invalid_nested_reports_prefixed_errors(self):
         f = self._address_field()
-        _, errors = await f.validate({'address': {'street': 'Rua A'}})
+        _, errors = await f.validate_value({'street': 'Rua A'})
         assert errors == ['city: Required field.']
 
     async def test_required_nested_missing(self):
         address = Form({'street': Field(str, required=True)})
-        f = ObjectField(form=address, required=True)
-        f.name = 'address'
-        _, errors = await f.validate({})
-        assert errors == ['Required field.']
+        form = Form({'address': ObjectField(form=address, required=True)})
+        result = await form.validate({})
+        assert result.errors == {'address': ['Required field.']}
 
     async def test_inside_a_form(self):
         form = Form({
