@@ -5,7 +5,7 @@ description = "Biblioteca de validacao de formularios server-side como recursos 
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "logos-cdi",
+    "logos-cdi==0.6.0",
 ]
 
 [dependency-groups]
