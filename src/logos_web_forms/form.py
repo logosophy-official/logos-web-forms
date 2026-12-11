@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field as dc_field
-from typing import Any, Mapping, Tuple
+from typing import Any, Mapping, Optional, Tuple
 
 from .abstract import AbstractForm
 from .field import Field
@@ -26,20 +26,25 @@ class Form(AbstractForm):
     apenas o valor, sem conhecer o proprio nome.
     """
 
-    def __init__(self, fields: Mapping[str, Field]) -> None:
+    def __init__(self, fields: Mapping[str, Field],
+                 meta: Optional[Mapping[str, Any]] = None) -> None:
         self.fields = dict(fields)
+        self.meta = dict(meta) if meta is not None else {}
 
     def resolve(self, context: Any, name: str = 'anonymous') -> Form:
         return self
 
-    def extend(self, fields: Mapping[str, Field]) -> Form:
+    def extend(self, fields: Mapping[str, Field],
+                meta: Optional[Mapping[str, Any]] = None) -> Form:
         """Deriva um novo Form com os fields atuais mais os recebidos.
 
         O Form original permanece inalterado; fields com o mesmo nome
         sao substituidos apenas na derivacao. Fields sao validadores de
-        valor puro e podem ser compartilhados entre forms.
+        valor puro e podem ser compartilhados entre forms. A meta do
+        original e herdada, a menos que outra seja informada.
         """
-        return Form({**self.fields, **fields})
+        meta = self.meta if meta is None else meta
+        return Form({**self.fields, **fields}, meta=meta)
 
     async def validate(self, data: Mapping[str, Any]) -> ValidationResult:
         results = [await self._validate_field(name, field, data)

@@ -58,6 +58,10 @@ asyncio.run(main())
 Tipos compostos: `object` (sub-form via `form`), `array` (field `item` por
 elemento, erros indexados) e `typed_object` (polimorfico: `{type,
 configuration}` validado conforme o mapeamento `configurations`).
+Todo Form carrega `form.meta`: forms gerados pela fabrica guardam ali a
+spec que os gerou (`meta['fields']` e `meta['extends']`); forms
+declarados a mao podem receber qualquer mapping no construtor. `extend`
+herda a meta do form base, a menos que outra seja informada.
 Validators na spec seguem `{type, configuration}`.
 
 ## Desenvolvimento
