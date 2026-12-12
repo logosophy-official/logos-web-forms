@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from logos_web_forms.validators import (
-    Choices, Custom, Email, MaxLength, MinLength, Range, Regex, TypeOf,
+    AllowedTags, Choices, Custom, Email, MaxLength, MinLength, Range, Regex, TypeOf,
 )
 
 
@@ -53,3 +53,21 @@ class TestValidators:
         v = Custom(is_even, 'Must be even.')
         assert await v.validate(2) is None
         assert await v.validate(3) is not None
+
+    async def test_allowed_tags_accepts_whitelisted(self):
+        v = AllowedTags(['b', 'i', 'p'])
+        assert await v.validate('<p>Hello <b>world</b></p>') is None
+
+    async def test_allowed_tags_rejects_disallowed(self):
+        v = AllowedTags(['b'])
+        error = await v.validate('<script>alert(1)</script>')
+        assert error is not None
+        assert 'script' in error
+
+    async def test_allowed_tags_rejects_non_string(self):
+        v = AllowedTags(['b'])
+        assert await v.validate(123) is not None
+
+    async def test_allowed_tags_case_insensitive(self):
+        v = AllowedTags(['B', 'P'])
+        assert await v.validate('<P><b>x</b></P>') is None

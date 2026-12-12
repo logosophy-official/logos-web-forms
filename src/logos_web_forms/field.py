@@ -18,10 +18,11 @@ class Field(AbstractField):
 
     def __init__(self, type: Optional[type] = None, *, required: bool = False,
                  default: Any = None, validators: Sequence[AbstractValidator] = (),
-                 message: Optional[str] = None) -> None:
+                 message: Optional[str] = None, initial: Any = None) -> None:
         self.type = type
         self.required = required
         self.default = default
+        self.initial = initial
         self.message = message
         self.validators = self._accepted(validators)
 
@@ -43,12 +44,25 @@ class Field(AbstractField):
         return value, await self._run_validators(value)
 
     def _coerce(self, value: Any) -> Tuple[Any, Optional[str]]:
+        if value is None:
+            if self.type is None:
+                return None, None
+            return None, self.message or f'Must be of type {self.type.__name__}.'
+        if self.type is bool and isinstance(value, str):
+            lowered = value.strip().lower()
+            if lowered in ('true', '1', 'yes', 'on'):
+                return True, None
+            if lowered in ('false', '0', 'no', 'off', ''):
+                return False, None
+            return value, self.message or f'Must be of type {self.type.__name__}.'
+        if self.type is int and isinstance(value, bool):
+            return value, self.message or f'Must be of type {self.type.__name__}.'
         if self.type is None or isinstance(value, self.type):
             return value, None
         try:
             return self.type(value), None
         except (TypeError, ValueError):
-            return self.default, self.message or f'Must be of type {self.type.__name__}.'
+            return value, self.message or f'Must be of type {self.type.__name__}.'
 
     async def _run_validators(self, value: Any) -> list[str]:
         errors: list[str] = []

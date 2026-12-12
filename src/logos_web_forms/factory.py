@@ -35,7 +35,7 @@ class ValidatorFactory:
     def create(self, type_name: str, configuration: Mapping[str, Any]) -> AbstractValidator:
         cls = self.context.get(f'forms.validator_type:{type_name}')
         validator = cls(**configuration)
-        validator.resource_name = type_name
+        validator.resource_name = type_name.rsplit(':', 1)[-1]
         return validator
 
 
@@ -69,6 +69,8 @@ class FormFactory:
     def _build_field(self, spec: Any) -> Field:
         if isinstance(spec, Field):
             return spec
+        if not isinstance(spec, Mapping):
+            raise TypeError(f'Field spec must be a mapping or Field, got {type(spec).__name__}: {spec!r}')
         options = dict(spec)
         if isinstance(options.get('item'), Mapping):
             options['item'] = self._build_field(options['item'])
@@ -82,9 +84,17 @@ class FormFactory:
         if 'validators' in options:
             options['validators'] = [
                 validator if isinstance(validator, AbstractValidator)
-                else self.validator_factory.create(
-                    validator['type'], validator['configuration'])
+                else self._build_validator(validator)
                 for validator in options['validators']
             ]
+        if 'type' not in options:
+            raise KeyError(f'Field spec missing required key "type": {spec!r}')
         type_name = options.pop('type')
         return self.field_factory.create(type_name, **options)
+
+    def _build_validator(self, spec: Any) -> AbstractValidator:
+        if not isinstance(spec, Mapping):
+            raise TypeError(f'Validator spec must be a mapping, got {type(spec).__name__}: {spec!r}')
+        if 'type' not in spec:
+            raise KeyError(f'Validator spec missing required key "type": {spec!r}')
+        return self.validator_factory.create(spec['type'], spec.get('configuration', {}))

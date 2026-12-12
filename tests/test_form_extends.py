@@ -3,7 +3,6 @@ from __future__ import annotations
 from logos_cdi.application import AbstractModule, Application
 from logos_cdi.container import Container
 from logos_cdi.references import Call
-from logos_cdi.resources import Parameter
 
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field
@@ -15,17 +14,17 @@ class AppModule(AbstractModule):
     def define_context(self, context):
         return context.nested(Container({
             'web.form:login': Call('forms.form_factory', 'create', {
-                'fields': Parameter({
-                    'email': Parameter({'type': Parameter('email'), 'required': Parameter(True)}),
-                    'password': Parameter({'type': Parameter('string'), 'required': Parameter(True)}),
-                }),
+                'fields': {
+                    'email': {'type': 'email', 'required': True},
+                    'password': {'type': 'string', 'required': True},
+                },
             }),
             'web.form:registration': Call('forms.form_factory', 'create', {
-                'extends': Parameter('web.form:login'),
-                'fields': Parameter({
-                    'email': Parameter({'type': Parameter('email'), 'required': Parameter(True), 'validators': Parameter([{'type': 'string:email', 'configuration': {}}])}),
-                    'name': Parameter({'type': Parameter('string'), 'required': Parameter(True)}),
-                }),
+                'extends': 'web.form:login',
+                'fields': {
+                    'email': {'type': 'email', 'required': True, 'validators': [{'type': 'string:email', 'configuration': {}}]},
+                    'name': {'type': 'string', 'required': True},
+                },
             }),
         }))
 

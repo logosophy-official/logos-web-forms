@@ -38,6 +38,56 @@ class TestForm:
         form = Form({})
         assert form.resolve(None) is form
 
+    def test_initials_returns_field_initial_values(self):
+        form = Form({
+            'country': Field(str, initial='BR'),
+            'name': Field(str),
+        })
+        assert form.initials == {'country': 'BR', 'name': None}
+
+    def test_initials_empty_form(self):
+        assert Form({}).initials == {}
+
+
+class TestFormInitial:
+    async def test_missing_field_uses_initial_from_validate(self):
+        form = Form({
+            'name': Field(str, required=True),
+            'country': Field(str, required=True),
+        })
+        result = await form.validate({'name': 'Ana'}, initial={'country': 'BR'})
+        assert result.valid
+        assert result.clean == {'name': 'Ana', 'country': 'BR'}
+
+    async def test_data_overrides_initial(self):
+        form = Form({'country': Field(str)})
+        result = await form.validate({'country': 'US'}, initial={'country': 'BR'})
+        assert result.clean == {'country': 'US'}
+
+    async def test_initial_value_still_validated(self):
+        form = Form({'age': Field(int, required=True)})
+        result = await form.validate({}, initial={'age': 'not-a-number'})
+        assert not result.valid
+        assert 'age' in result.errors
+
+    async def test_required_missing_without_initial_still_errors(self):
+        form = Form({'name': Field(str, required=True)})
+        result = await form.validate({}, initial={'other': 'x'})
+        assert result.errors == {'name': ['Required field.']}
+
+    async def test_validate_concurrent_accepts_initial(self):
+        form = Form({
+            'name': Field(str, required=True),
+            'country': Field(str, required=True),
+        })
+        result = await form.validate_concurrent({'name': 'Ana'}, initial={'country': 'BR'})
+        assert result.valid
+        assert result.clean == {'name': 'Ana', 'country': 'BR'}
+
+    def test_initials_returns_field_initials_only(self):
+        form = Form({'a': Field(str, initial='x'), 'b': Field(str)})
+        assert form.initials == {'a': 'x', 'b': None}
+
 
 class TestFormExtension:
     def _login(self):

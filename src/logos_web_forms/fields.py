@@ -5,14 +5,17 @@ from typing import Any, Mapping, Sequence, Tuple
 from .abstract import AbstractValidator
 from .field import Field
 from .form import Form
-from .validators import Choices, Email
+from .validators import AllowedTags, Choices, Email
 
 
-def flatten(errors: Mapping[str, list[str]], prefix: str = '') -> list[str]:
-    """Achata erros por campo em mensagens 'campo: mensagem'."""
-    return [f'{prefix}{name}: {message}'
-            for name, messages in errors.items()
-            for message in messages]
+class FlattenMixin:
+    """Mixin que achata erros por campo em mensagens 'campo: mensagem'."""
+
+    @staticmethod
+    def flatten(errors: Mapping[str, list[str]], prefix: str = '') -> list[str]:
+        return [f'{prefix}{name}: {message}'
+                for name, messages in errors.items()
+                for message in messages]
 
 
 class StringField(Field):
@@ -28,6 +31,28 @@ class EmailField(StringField):
 
     def __init__(self, **kwargs: Any) -> None:
         validators: Sequence[AbstractValidator] = [Email(), *kwargs.pop('validators', [])]
+        super().__init__(validators=validators, **kwargs)
+
+
+class HtmlField(StringField):
+    """Campo de HTML seguro: so permite tags de uma whitelist.
+
+    Por padrao aceita um subconjunto seguro de tags de formatacao,
+    estrutura e midia (inclui div e img); tags como script, iframe,
+    object e outras sao rejeitadas.
+    """
+
+    #: Tags permitidas por padrao.
+    default_tags: tuple[str, ...] = (
+        'A', 'B', 'I', 'EM', 'STRONG', 'P', 'BR', 'UL', 'OL', 'LI',
+        'BLOCKQUOTE', 'CODE', 'PRE', 'SPAN', 'DIV', 'IMG',
+        'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+    )
+
+    def __init__(self, allowed: Sequence[str] = default_tags, **kwargs: Any) -> None:
+        validators: Sequence[AbstractValidator] = [
+            AllowedTags(allowed), *kwargs.pop('validators', []),
+        ]
         super().__init__(validators=validators, **kwargs)
 
 
@@ -55,7 +80,7 @@ class BooleanField(Field):
         super().__init__(bool, **kwargs)
 
 
-class ObjectField(Field):
+class ObjectField(FlattenMixin, Field):
     validator_group = 'any'
     """Campo aninhado: valida um sub-dicionario contra um Form."""
 
@@ -67,7 +92,7 @@ class ObjectField(Field):
         result = await self.form.validate(value)
         if result.valid:
             return result.clean, []
-        return value, flatten(result.errors)
+        return value, self.flatten(result.errors)
 
 
 class ArrayField(Field):
@@ -88,32 +113,32 @@ class ArrayField(Field):
         return [clean for clean, _ in pairs], []
 
 
-class TypedObjectField(Field):
+class TypedObjectField(FlattenMixin, Field):
     validator_group = 'any'
-    """Campo polimorfico: object com os fields type e configuration.
+    """Campo polimorfico: mapping plano com o campo type e os fields do tipo.
 
     Na declaracao recebe configurations (nome do tipo -> Form). Na
-    validacao, o envelope confirma o type contra as chaves conhecidas e
-    despacha a configuration para o Form daquele tipo.
+    validacao, o type e confirmado contra as chaves conhecidas e os campos
+    restantes (irmaos do type) sao despachados para o Form daquele tipo.
     """
 
     def __init__(self, configurations: Mapping[str, Form], **kwargs: Any) -> None:
         self.configurations = dict(configurations)
         self.envelope = Form({
             'type': Field(str, required=True,
-                           validators=[Choices(sorted(self.configurations))]),
-            'configuration': Field(dict, required=True),
+                          validators=[Choices(sorted(self.configurations))]),
         })
         super().__init__(dict, **kwargs)
 
     async def validate_value(self, value: Any) -> Tuple[Any, list[str]]:
         if not isinstance(value, Mapping):
-            return value, ['Must be a mapping with type and configuration.']
-        envelope = await self.envelope.validate(value)
+            return value, ['Must be a mapping with type and field values.']
+        envelope = await self.envelope.validate({'type': value.get('type')})
         if not envelope.valid:
-            return value, flatten(envelope.errors)
-        result = await self.configurations[envelope.clean['type']].validate(
-            envelope.clean['configuration'])
+            return value, self.flatten(envelope.errors)
+        type_name = envelope.clean['type']
+        payload = {key: val for key, val in value.items() if key != 'type'}
+        result = await self.configurations[type_name].validate(payload)
         if result.valid:
-            return {'type': envelope.clean['type'], 'configuration': result.clean}, []
-        return value, flatten(result.errors, prefix='configuration.')
+            return {'type': type_name, **result.clean}, []
+        return value, self.flatten(result.errors)
