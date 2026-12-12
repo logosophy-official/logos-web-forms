@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "logos-cdi==0.8.1",
+    "logos-web==0.1.0",
 ]
 
 [dependency-groups]
