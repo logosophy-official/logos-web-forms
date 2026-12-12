@@ -7,7 +7,7 @@ from logos_cdi.references import Reference
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field
 from logos_web_forms.fields import (
-    ArrayField, BooleanField, EmailField, FloatField, IntegerField,
+    ArrayField, BooleanField, EmailField, FloatField, HtmlField, IntegerField,
     ObjectField, StringField,
 )
 from logos_web_forms.form import Form
@@ -32,6 +32,7 @@ class TestWebFormsModule:
         expected = {
             'string': StringField,
             'email': EmailField,
+            'html': HtmlField,
             'integer': IntegerField,
             'float': FloatField,
             'boolean': BooleanField,
@@ -49,7 +50,7 @@ class TestWebFormsModule:
     def test_group_lists_field_types(self):
         app = Application(modules=[WebFormsModule()])
         group = app.get('forms.field_type')
-        assert set(group) == {'string', 'email', 'integer', 'float', 'boolean', 'object', 'array', 'typed_object'}
+        assert set(group) == {'string', 'email', 'html', 'integer', 'float', 'boolean', 'object', 'array', 'typed_object'}
 
     def test_user_declared_form_is_discovered(self):
         app = Application(modules=[WebFormsModule(), UserModule()])
@@ -62,6 +63,18 @@ class TestWebFormsModule:
         group = app.get('web.form')
         assert set(group) == {'login'}
         assert isinstance(group['login'], Reference)
+
+    def test_validator_shortcuts_include_all_validators(self):
+        app = Application(modules=[WebFormsModule()])
+        assert set(app.get('forms.validator')) == {
+            'min_length', 'max_length', 'range', 'email', 'regex',
+            'choices', 'type_of', 'custom', 'allowed_tags',
+        }
+
+    def test_validator_factory_registered_once(self):
+        app = Application(modules=[WebFormsModule()])
+        from logos_web_forms.factory import ValidatorFactory
+        assert isinstance(app.get('forms.validator_factory'), ValidatorFactory)
 
     async def test_user_form_validates(self):
         app = Application(modules=[WebFormsModule(), UserModule()])

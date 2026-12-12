@@ -23,26 +23,26 @@ class TestTypedObjectField:
     async def test_valid_typed_object(self):
         f = self._field()
         value, errors = await f.validate_value(
-            {'type': 'email_service', 'configuration': {'host': 'smtp.x', 'port': 587}},
+            {'type': 'email_service', 'host': 'smtp.x', 'port': 587},
         )
         assert errors == []
-        assert value == {'type': 'email_service', 'configuration': {'host': 'smtp.x', 'port': 587}}
+        assert value == {'type': 'email_service', 'host': 'smtp.x', 'port': 587}
 
     async def test_unknown_type(self):
         f = self._field()
-        _, errors = await f.validate_value({'type': 'ftp', 'configuration': {}})
+        _, errors = await f.validate_value({'type': 'ftp'})
         assert len(errors) == 1
         assert 'Must be one of:' in errors[0]
 
-    async def test_invalid_configuration_reports_prefixed_errors(self):
+    async def test_invalid_fields_report_without_configuration_prefix(self):
         f = self._field()
-        _, errors = await f.validate_value({'type': 'webhook_service', 'configuration': {}})
-        assert errors == ['configuration.url: Required field.']
+        _, errors = await f.validate_value({'type': 'webhook_service'})
+        assert errors == ['url: Required field.']
 
     async def test_not_a_mapping(self):
         f = self._field()
         _, errors = await f.validate_value('oops')
-        assert errors == ['Must be a mapping with type and configuration.']
+        assert errors == ['Must be a mapping with type and field values.']
 
 
 class TestTypedObjectViaFormFactory:
@@ -63,11 +63,11 @@ class TestTypedObjectViaFormFactory:
                 },
             },
         })
-        ok = await form.validate({'service': {'type': 'email_service', 'configuration': {'host': 'smtp.x'}}})
+        ok = await form.validate({'service': {'type': 'email_service', 'host': 'smtp.x'}})
         assert ok.valid
-        bad = await form.validate({'service': {'type': 'webhook_service', 'configuration': {}}})
+        bad = await form.validate({'service': {'type': 'webhook_service'}})
         assert not bad.valid
-        assert bad.errors['service'] == ['configuration.url: Required field.']
+        assert bad.errors['service'] == ['url: Required field.']
 
     async def test_unknown_type_via_factory_form(self):
         app = Application(modules=[WebFormsModule()])
@@ -80,5 +80,5 @@ class TestTypedObjectViaFormFactory:
                 },
             },
         })
-        bad = await form.validate({'service': {'type': 'sms', 'configuration': {}}})
+        bad = await form.validate({'service': {'type': 'sms'}})
         assert 'Must be one of:' in bad.errors['service'][0]

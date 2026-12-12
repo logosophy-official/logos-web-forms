@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import inspect
 import re
+from html.parser import HTMLParser
 from typing import Any, Callable, Optional, Sequence
 
 from .abstract import AbstractValidator
@@ -106,3 +107,39 @@ class Custom(AbstractValidator):
         if inspect.isawaitable(outcome):
             outcome = await outcome
         return None if outcome else self.message
+
+
+class AllowedTags(AbstractValidator):
+    group = 'string'
+    """Valida que o HTML contem apenas tags de uma whitelist."""
+
+    class _TagCollector(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=True)
+            self.tags: list[str] = []
+
+        def handle_starttag(self, tag: str, attrs: list) -> None:
+            self.tags.append(tag)
+
+        def handle_startendtag(self, tag: str, attrs: list) -> None:
+            self.tags.append(tag)
+
+    def __init__(self, allowed: Sequence[str], message: Optional[str] = None) -> None:
+        self.allowed = {tag.lower() for tag in allowed}
+        self.message = message or (
+            f'Contains tags not allowed: allowed are {sorted(self.allowed)}.'
+        )
+
+    async def validate(self, value: Any) -> Optional[str]:
+        if not isinstance(value, str):
+            return self.message
+        parser = self._TagCollector()
+        try:
+            parser.feed(value)
+            parser.close()
+        except Exception:
+            return self.message
+        disallowed = sorted({tag for tag in parser.tags if tag not in self.allowed})
+        if disallowed:
+            return f'Contains tags not allowed: {", ".join(disallowed)}. Allowed are {sorted(self.allowed)}.'
+        return None

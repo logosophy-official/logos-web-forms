@@ -1,7 +1,7 @@
 # logos-web-forms
 
 Biblioteca pura de validacao de formularios server-side para o ecossistema logos.
-Zero dependencias alem de logos-cdi, agnostica de framework web e de HTML.
+Zero dependencias alem de logos-cdi, agnostica de framework web.
 API totalmente assincrona.
 
 ## Recursos
@@ -10,9 +10,12 @@ O `WebFormsModule` nao recebe parametros: cadastra apenas as classes e as
 fabricas, num Container literal e declarativo.
 
 - `forms.field_type:<tipo>` - a CLASSE do field (nunca uma instancia):
-  `string`, `email`, `integer`, `float`, `boolean`, `object`, `array`, `typed_object`
+  `string`, `email`, `html`, `integer`, `float`, `boolean`, `object`, `array`, `typed_object`
 - `forms.validator_type:<grupo>:<nome>` - a CLASSE do validator:
-  `min_length`, `max_length`, `range`, `email`, `regex`, `choices`, `type_of`, `custom`
+  `string:min_length`, `string:max_length`, `string:regex`, `string:email`,
+  `string:allowed_tags`, `number:range`, `any:choices`, `any:type_of`, `any:custom`
+- `forms.validator:<nome>` - atalho para instancia direta de validator
+  (`min_length`, `max_length`, `range`, `email`, `regex`, `choices`, `type_of`, `custom`, `allowed_tags`)
 - `forms.field_factory`, `forms.validator_factory`, `forms.form_factory` - fabricas
 - Groups lazy `forms.field_type`, `forms.validator_type` e `web.form` para descoberta
 
@@ -23,14 +26,16 @@ Formularios NAO sao cadastrados pelo modulo: o usuario declara
 
 ```python
 import asyncio
-from logos_cdi import AbstractModule, Application, Call, Container
+from logos_cdi.application import AbstractModule, Application
+from logos_cdi.builder import ContextBuilder
 from logos_web_forms import WebFormsModule
 
 
 class AppModule(AbstractModule):
     def define_context(self, context):
-        return context.nested(Container({
-            'web.form:login': Call('forms.form_factory', 'create', {
+        return (
+            ContextBuilder(context)
+            .add_call('web.form:login', 'forms.form_factory', 'create', {
                 'fields': {
                     'email': {'type': 'email', 'required': True},
                     'password': {
@@ -41,8 +46,9 @@ class AppModule(AbstractModule):
                         ],
                     },
                 },
-            }),
-        }))
+            })
+            .build()
+        )
 
 
 app = Application(modules=[WebFormsModule(), AppModule()])
@@ -63,9 +69,22 @@ apenas quando quiser que `Reference`s aninhadas sejam resolvidas no momento da
 resolucao do recurso; use `Reference` quando o valor vier de outro recurso.
 
 Tipos compostos: `object` (sub-form via `form`), `array` (field `item` por
-elemento, erros indexados) e `typed_object` (polimorfico: `{type,
-configuration}` validado conforme o mapeamento `configurations`).
+elemento, erros indexados) e `typed_object` (polimorfico: mapping plano com
+`type` e os campos do tipo como irmaos, validado conforme o mapeamento
+`configurations`).
 Validators na spec seguem `{type, configuration}`.
+
+## Validacao parcial (initial)
+
+Passe `initial=` em `validate()` para preencher campos ausentes com valores
+anteriores (ex.: linha do banco) e atualizar so alguns campos:
+
+```python
+result = await form.validate({'name': 'Novo nome'}, initial={'country': 'BR'})
+```
+
+Cada field tambem aceita `initial=` (valor sugerido para render), exposto
+em `form.initials`.
 
 ## Desenvolvimento
 

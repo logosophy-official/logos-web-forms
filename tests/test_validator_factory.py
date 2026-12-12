@@ -15,17 +15,17 @@ class TestValidatorFactory:
         validator = app.get('forms.validator_factory').create('string:min_length', {'length': 3})
         assert isinstance(validator, MinLength)
         assert validator.length == 3
-        assert validator.resource_name == 'string:min_length'
+        assert validator.resource_name == 'min_length'
 
     def test_root_group_lists_all_validator_types(self):
         app = Application(modules=[WebFormsModule()])
         group = app.get('forms.validator_type')
         assert {'string:min_length', 'string:max_length', 'string:regex', 'string:email',
-                'number:range', 'any:choices', 'any:type_of', 'any:custom'} <= set(group)
+                'string:allowed_tags', 'number:range', 'any:choices', 'any:type_of', 'any:custom'} <= set(group)
 
     def test_group_per_type_lists_its_validators(self):
         app = Application(modules=[WebFormsModule()])
-        assert set(app.get('forms.validator_type:string')) == {'min_length', 'max_length', 'regex', 'email'}
+        assert set(app.get('forms.validator_type:string')) == {'min_length', 'max_length', 'regex', 'email', 'allowed_tags'}
         assert set(app.get('forms.validator_type:number')) == {'range'}
         assert set(app.get('forms.validator_type:any')) == {'choices', 'type_of', 'custom'}
 
@@ -53,8 +53,8 @@ class TestValidatorSpecInFormFactory:
         bad = await form.validate({'password': 'SHORT1'})
         assert not bad.valid
         assert set(bad.errors['password']) == {
-            'string:min_length: Must have at least 8 characters.',
-            "string:regex: Must match '^[a-z]+$'.",
+            'min_length: Must have at least 8 characters.',
+            "regex: Must match '^[a-z]+$'.",
         }
 
     async def test_validator_instances_pass_through_without_prefix(self):

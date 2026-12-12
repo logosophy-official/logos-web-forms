@@ -3,7 +3,6 @@ from __future__ import annotations
 from logos_cdi.application import AbstractModule, Application
 from logos_cdi.container import Container
 from logos_cdi.references import Call
-from logos_cdi.resources import Parameter
 
 from logos_web_forms import WebFormsModule
 from logos_web_forms.field import Field
@@ -96,6 +95,64 @@ class TestFormFactory:
         form = factory.create({'x': custom})
         assert form.fields['x'] is custom
 
+    async def test_html_spec_via_factory(self):
+        from logos_web_forms.fields import HtmlField
+        factory = self._app().get('forms.form_factory')
+        form = factory.create({
+            'bio': {'type': 'html', 'required': True},
+        })
+        assert isinstance(form.fields['bio'], HtmlField)
+        ok = await form.validate({'bio': '<p>Hello <b>world</b></p>'})
+        assert ok.valid
+        bad = await form.validate({'bio': '<script>x</script>'})
+        assert not bad.valid
+        assert 'script' in bad.errors['bio'][0]
+
+    async def test_html_spec_with_custom_allowed_tags(self):
+        factory = self._app().get('forms.form_factory')
+        form = factory.create({
+            'bio': {
+                'type': 'html',
+                'allowed': ['b', 'i'],
+            },
+        })
+        bad = await form.validate({'bio': '<p>x</p>'})
+        assert not bad.valid
+        ok = await form.validate({'bio': '<b>x</b>'})
+        assert ok.valid
+
+    def test_spec_accepts_initial_value(self):
+        factory = self._app().get('forms.form_factory')
+        form = factory.create({
+            'country': {'type': 'string', 'initial': 'BR'},
+        })
+        assert form.fields['country'].initial == 'BR'
+
+    def test_spec_not_mapping_raises_descriptive_error(self):
+        import pytest
+        factory = self._app().get('forms.form_factory')
+        with pytest.raises(TypeError, match='Field spec must be a mapping'):
+            factory.create({'x': 'not-a-spec'})
+
+    def test_spec_missing_type_raises_descriptive_error(self):
+        import pytest
+        factory = self._app().get('forms.form_factory')
+        with pytest.raises(KeyError, match='missing required key "type"'):
+            factory.create({'x': {'required': True}})
+
+    def test_validator_spec_missing_type_raises_descriptive_error(self):
+        import pytest
+        factory = self._app().get('forms.form_factory')
+        with pytest.raises(KeyError, match='Validator spec missing required key "type"'):
+            factory.create({'x': {'type': 'string', 'validators': [{'configuration': {}}]}})
+
+    def test_validator_spec_without_configuration_defaults_to_empty(self):
+        factory = self._app().get('forms.form_factory')
+        form = factory.create({
+            'x': {'type': 'string', 'validators': [{'type': 'any:choices', 'configuration': {'choices': ['a']}}]},
+        })
+        assert len(form.fields['x'].validators) == 1
+
 
 class TestDeclarativeFormViaContainer:
     async def test_web_form_via_call_to_form_factory(self):
@@ -104,10 +161,10 @@ class TestDeclarativeFormViaContainer:
             def define_context(self, context):
                 return context.nested(Container({
                     'web.form:login': Call('forms.form_factory', 'create', {
-                        'fields': Parameter({
-                            'email': Parameter({'type': Parameter('email'), 'required': Parameter(True)}),
-                            'password': Parameter({'type': Parameter('string'), 'required': Parameter(True), 'validators': Parameter([MinLength(8)])}),
-                        }),
+                        'fields': {
+                            'email': {'type': 'email', 'required': True},
+                            'password': {'type': 'string', 'required': True, 'validators': [MinLength(8)]},
+                        },
                     }),
                 }))
 
