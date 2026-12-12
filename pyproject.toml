@@ -1,6 +1,6 @@
 [project]
 name = "logos-web-forms"
-version = "0.2.0"
+version = "0.2.1"
 description = "Biblioteca de validacao de formularios server-side como recursos CDI do ecossistema logos (agnostica de framework)"
 readme = "README.md"
 requires-python = ">=3.14"

@@ -26,5 +26,5 @@ jobs:
       - run: uv tool install twine
       - run: twine upload --non-interactive --repository-url https://push.fury.io/logosophy/ dist/*
         env:
-          TWINE_USERNAME: __token__
+          TWINE_USERNAME: logosophy
           TWINE_PASSWORD: ${{ secrets.FURY_TOKEN }}
