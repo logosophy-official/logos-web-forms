@@ -60,11 +60,15 @@ class FormFactory:
 
         O nome em extends e um recurso do contexto (ex.: web.form:login);
         fields com o mesmo nome sobrescrevem os do base apenas na derivacao.
+        A spec que gerou o form fica guardada em form.meta, para uso
+        posterior (ex.: regenerar, documentar ou versionar o form).
         """
-        built = Form({name: self._build_field(spec) for name, spec in fields.items()})
+        meta = {'fields': fields, 'extends': extends}
+        built = Form({name: self._build_field(spec) for name, spec in fields.items()},
+                     meta=meta)
         if extends is None:
             return built
-        return self.context.get(extends).extend(built.fields)
+        return self.context.get(extends).extend(built.fields, meta=meta)
 
     def _build_field(self, spec: Any) -> Field:
         if isinstance(spec, Field):
