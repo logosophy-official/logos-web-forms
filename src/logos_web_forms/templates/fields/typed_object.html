@@ -1,0 +1,11 @@
+<fieldset>
+  <legend>{{ label }}{% if required %} *{% endif %}</legend>
+  <label for="{{ id }}.type">Type</label>
+  <select id="{{ id }}.type" name="{{ name }}.type">
+    <option value=""></option>
+{%- for type_name in types %}
+    <option value="{{ type_name }}"{% if type_name == selected %} selected{% endif %}>{{ type_name }}</option>
+{%- endfor %}
+  </select>
+{% for group in groups %}  {{ group }}
+{% endfor %}</fieldset>

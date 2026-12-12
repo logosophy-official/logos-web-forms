@@ -1,0 +1,2 @@
+<label for="{{ id }}">{{ label }}{% if required %} *{% endif %}</label>
+<textarea id="{{ id }}" name="{{ name }}"{% if required %} required{% endif %}>{{ "" if initial is none else initial }}</textarea>
