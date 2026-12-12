@@ -13,13 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: uv sync --dev
-        env:
-          UV_INDEX_FURY_USERNAME: logosophy
-          UV_INDEX_FURY_PASSWORD: ${{ secrets.FURY_TOKEN }}
       - run: uv run pytest -q
-        env:
-          UV_INDEX_FURY_USERNAME: logosophy
-          UV_INDEX_FURY_PASSWORD: ${{ secrets.FURY_TOKEN }}
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
