@@ -20,6 +20,7 @@ class FlattenMixin:
 
 class StringField(Field):
     validator_group = 'string'
+    template = '@forms:fields/string.html'
     """Campo de texto simples (str)."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -27,6 +28,7 @@ class StringField(Field):
 
 
 class EmailField(StringField):
+    template = '@forms:fields/email.html'
     """Campo de e-mail: ja aplica o validador Email por padrao."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -41,6 +43,8 @@ class HtmlField(StringField):
     estrutura e midia (inclui div e img); tags como script, iframe,
     object e outras sao rejeitadas.
     """
+
+    template = '@forms:fields/html.html'
 
     #: Tags permitidas por padrao.
     default_tags: tuple[str, ...] = (
@@ -58,6 +62,7 @@ class HtmlField(StringField):
 
 class IntegerField(Field):
     validator_group = 'number'
+    template = '@forms:fields/integer.html'
     """Campo numerico inteiro (int), com coercion a partir de str."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -66,6 +71,7 @@ class IntegerField(Field):
 
 class FloatField(Field):
     validator_group = 'number'
+    template = '@forms:fields/float.html'
     """Campo numerico real (float), com coercion a partir de str/int."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -74,6 +80,7 @@ class FloatField(Field):
 
 class BooleanField(Field):
     validator_group = 'any'
+    template = '@forms:fields/boolean.html'
     """Campo booleano."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -82,6 +89,7 @@ class BooleanField(Field):
 
 class ObjectField(FlattenMixin, Field):
     validator_group = 'any'
+    template = '@forms:fields/object.html'
     """Campo aninhado: valida um sub-dicionario contra um Form."""
 
     def __init__(self, form: Form, **kwargs: Any) -> None:
@@ -97,6 +105,7 @@ class ObjectField(FlattenMixin, Field):
 
 class ArrayField(Field):
     validator_group = 'any'
+    template = '@forms:fields/array.html'
     """Campo de lista: valida cada elemento contra um field item."""
 
     def __init__(self, item: Field, **kwargs: Any) -> None:
@@ -115,6 +124,7 @@ class ArrayField(Field):
 
 class TypedObjectField(FlattenMixin, Field):
     validator_group = 'any'
+    template = '@forms:fields/typed_object.html'
     """Campo polimorfico: mapping plano com o campo type e os fields do tipo.
 
     Na declaracao recebe configurations (nome do tipo -> Form). Na

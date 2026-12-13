@@ -183,6 +183,24 @@ def test_render_field_with_custom_template():
     assert html == '<input class="custom" name="password" aria-label="Password">'
 
 
+def test_field_class_template_attribute():
+    from logos_web_forms.fields import StringField
+
+    class CustomStringField(StringField):
+        template = '@custom:meu_input.html'
+
+    class CustomFieldModule(AbstractModule):
+
+        def define_context(self, context):
+            form = context.get('forms.form_factory').create({'password': CustomStringField()})
+            return ContextBuilder(context).add_parameter('web.form:custom', form).build()
+
+    module = make_module(CustomTemplatesModule(), CustomFieldModule())
+
+    html = asyncio.run(module.render_field('custom', 'password'))
+    assert html == '<input class="custom" name="password" aria-label="Password">'
+
+
 def test_loader_override_replaces_field_template():
     module = make_module(OverrideModule())
 

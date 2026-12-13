@@ -5,22 +5,10 @@ from typing import Any, Callable, Mapping
 from markupsafe import Markup
 from logos_web.abstract import AbstractTemplating, AbstractTemplateModule
 
-#: Template usado para cada classe de field: chave = nome da classe.
-#: Os arquivos ficam em ``templates/fields/`` do módulo, registrados como
-#: ``web.template_loader:forms`` e visíveis no Jinja2 como ``@forms:fields/<nome>``.
-FIELD_TEMPLATES: Mapping[str, str] = {
-    'StringField': 'string.html',
-    'EmailField': 'email.html',
-    'HtmlField': 'html.html',
-    'IntegerField': 'integer.html',
-    'FloatField': 'float.html',
-    'BooleanField': 'boolean.html',
-    'ObjectField': 'object.html',
-    'ArrayField': 'array.html',
-    'TypedObjectField': 'typed_object.html',
-}
-
-DEFAULT_TEMPLATE = 'field.html'
+#: Template padrao para fields sem ``template`` de classe: os arquivos ficam
+#: em ``templates/fields/`` do módulo, registrados como ``web.template_loader:forms``
+#: e visíveis no Jinja2 como ``@forms:fields/<nome>``.
+DEFAULT_TEMPLATE = '@forms:fields/field.html'
 
 FORM_TEMPLATE = '@forms:fields/form.html'
 
@@ -78,19 +66,16 @@ class FormsTemplateModule(AbstractTemplateModule):
         O contexto segue o padrão: name, id, label, required, initial."""
         form = self._form(name)
         field = form.fields[field_name]
-        if template is not None:
+        if template is not None or getattr(field, 'template', None) is not None:
             return await self.templating.render(
-                template, await self._field_context(field_name, field, field.initial))
+                template or field.template,
+                await self._field_context(field_name, field, field.initial))
         return await self._render_field(field_name, field, field.initial)
 
     async def _render_field(self, name: str, field: Any, value: Any) -> str:
-        template = DEFAULT_TEMPLATE
-        for klass in type(field).__mro__:
-            template = FIELD_TEMPLATES.get(klass.__name__)
-            if template:
-                break
+        template = getattr(field, 'template', None) or DEFAULT_TEMPLATE
         return await self.templating.render(
-            f'@forms:fields/{template}',
+            template,
             await self._field_context(name, field, value),
         )
 
