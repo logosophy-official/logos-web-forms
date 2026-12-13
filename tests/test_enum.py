@@ -72,6 +72,62 @@ async def test_validate_required():
     assert not result.valid
 
 
+class ListEnumModule(AbstractModule):
+
+    def define_context(self, context):
+        return (
+            ContextBuilder(context)
+            .add_call('web.form:tamanho', 'forms.form_factory', 'create', {
+                'fields': {
+                    'size': {'type': 'enum', 'enum': ['small', 'medium', 'large'], 'required': True},
+                },
+            })
+            .add_call('web.form:pais', 'forms.form_factory', 'create', {
+                'fields': {
+                    'country': {
+                        'type': 'enum',
+                        'enum': {'United States': 'us', 'Brasil': 'br'},
+                        'required': True,
+                    },
+                },
+            })
+            .build()
+        )
+
+
+async def test_enum_from_list_of_values():
+    app = Application(modules=[WebModule(), WebFormsModule(), ListEnumModule()])
+    form = app.get('web.form:tamanho')
+
+    result = await form.validate({'size': 'medium'})
+    assert result.valid
+    assert result.clean['size'].value == 'medium'
+
+    result = await form.validate({'size': 'giant'})
+    assert not result.valid
+
+
+async def test_enum_from_label_value_mapping():
+    app = Application(modules=[WebModule(), WebFormsModule(), ListEnumModule()])
+    form = app.get('web.form:pais')
+
+    result = await form.validate({'country': 'us'})
+    assert result.valid
+    assert result.clean['country'].name == 'UNITED_STATES'
+
+    result = await form.validate({'country': 'UNITED_STATES'})
+    assert result.valid
+
+
+def test_render_enum_from_mapping_preserves_labels():
+    app = Application(modules=[WebModule(), WebFormsModule(), ListEnumModule()])
+    module = app.get('web.template_module:forms')
+
+    html = asyncio.run(module.render('pais'))
+    assert '<option value="UNITED_STATES">United States</option>' in html
+    assert '<option value="BRASIL">Brasil</option>' in html
+
+
 def test_render_enum_select():
     module = make_app().get('web.template_module:forms')
 

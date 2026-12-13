@@ -100,7 +100,7 @@ class FormsTemplateModule(AbstractTemplateModule):
             context['item'] = await self._render_field(f'{name}.0', field.item, item_value)
         elif type_name == 'EnumField':
             context['choices'] = [
-                {'value': member.name, 'label': member.name.replace('_', ' ').capitalize()}
+                {'value': member.name, 'label': member.name.replace('_', ' ').title()}
                 for member in field.enum
             ]
             if isinstance(value, field.enum):

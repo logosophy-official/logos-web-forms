@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from enum import Enum
 from typing import Any, Mapping, Optional, Sequence, Tuple
 
@@ -88,19 +89,55 @@ class BooleanField(Field):
         super().__init__(bool, **kwargs)
 
 
+def _member_name(label: str) -> str:
+    name = re.sub(r'\W+', '_', str(label).strip()).strip('_').upper()
+    if not name or name[0].isdigit():
+        name = 'OPTION_' + name
+    return name
+
+
+def _as_enum(options: type[Enum] | Mapping | Sequence) -> type[Enum]:
+    """Normaliza Enum, mapping (label -> valor) ou sequencia de valores em Enum.
+
+    Listas e mappings viram um Enum dinamico: o nome do membro vem do label
+    (ou do proprio valor, em sequencias) e o valor e preservado. Labels
+    repetidos ou invalidos como identificador sao normalizados/deduplicados.
+    """
+    if isinstance(options, type) and issubclass(options, Enum):
+        return options
+    members: dict[str, Any] = {}
+    if isinstance(options, Mapping):
+        for label, value in options.items():
+            name = _member_name(label)
+            candidate = name
+            while candidate in members and members[candidate] != value:
+                candidate = f'{name}_{len(members)}'
+            members[candidate] = value
+    else:
+        for value in options:
+            name = _member_name(value)
+            candidate = name
+            while candidate in members and members[candidate] != value:
+                candidate = f'{name}_{len(members)}'
+            members[candidate] = value
+    return Enum('Choices', members)
+
+
 class EnumField(Field):
     """Campo de escolha: valida contra os membros de um Enum.
 
-    Aceita o membro, o valor do membro ou o nome do membro e sempre resolve
-    para o membro. O template padrao (``@forms:fields/enum.html``) renderiza
-    um ``<select>`` com os nomes dos membros como opcoes.
+    Aceita ``enum`` como classe Enum, mapping (label -> valor) ou sequencia
+    de valores; listas e mappings viram um Enum dinamico. A validacao aceita o
+    membro, o valor do membro ou o nome do membro e sempre resolve para o
+    membro. O template padrao (``@forms:fields/enum.html``) renderiza um
+    ``<select>`` com os membros como opcoes.
     """
 
     validator_group = 'any'
     template = '@forms:fields/enum.html'
 
-    def __init__(self, enum: type[Enum], **kwargs: Any) -> None:
-        self.enum = enum
+    def __init__(self, enum: type[Enum] | Mapping | Sequence, **kwargs: Any) -> None:
+        self.enum = _as_enum(enum)
         super().__init__(str, **kwargs)
 
     def _coerce(self, value: Any) -> Tuple[Any, Optional[str]]:
