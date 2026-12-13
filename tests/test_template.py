@@ -5,6 +5,7 @@ from typing import Mapping
 
 from logos_cdi.application import AbstractModule, Application
 from logos_cdi.builder import ContextBuilder
+from logos_web import WebModule
 
 from logos_web_forms import WebFormsModule
 
@@ -57,8 +58,30 @@ class NestedModule(AbstractModule):
         )
 
 
+class StubLoader:
+
+    def __init__(self, templates: dict[str, str]):
+        self.cache = templates
+
+    async def load(self) -> Mapping[str, str]:
+        return self.cache
+
+
+class OverrideModule(AbstractModule):
+    """Sobrescreve o template do field string registrando outro loader `forms`."""
+
+    def define_context(self, context):
+        return (
+            ContextBuilder(context)
+            .add_parameter('web.template_loader:forms', StubLoader({
+                'fields/string.html': '<div class="campo">{{ name }} custom</div>',
+            }))
+            .build()
+        )
+
+
 def make_app(*extra: AbstractModule) -> Application:
-    return Application(modules=[WebFormsModule(), AppModule(), *extra])
+    return Application(modules=[WebModule(), WebFormsModule(), AppModule(), *extra])
 
 
 def make_module(*extra: AbstractModule):
@@ -73,7 +96,7 @@ def test_forms_template_module_resolved_from_context():
 
 
 def test_render_field_text():
-    html = make_module().render_field('login', 'email')
+    html = asyncio.run(make_module().render_field('login', 'email'))
 
     assert '<label for="email">Email *</label>' in html
     assert 'type="email"' in html
@@ -83,20 +106,20 @@ def test_render_field_text():
 
 
 def test_render_field_checkbox_checked():
-    html = make_module().render_field('login', 'newsletter')
+    html = asyncio.run(make_module().render_field('login', 'newsletter'))
 
     assert 'type="checkbox"' in html
     assert 'checked' in html
 
 
 def test_render_field_html_is_textarea():
-    html = make_module().render_field('login', 'bio')
+    html = asyncio.run(make_module().render_field('login', 'bio'))
 
     assert '<textarea' in html
 
 
 def test_render_full_form():
-    html = make_module().render('login')
+    html = asyncio.run(make_module().render('login'))
 
     assert '<form action="" method="post">' in html
     assert 'name="login.email"' in html
@@ -106,7 +129,7 @@ def test_render_full_form():
 
 
 def test_render_object_field_recurses_into_subform():
-    html = make_module(NestedModule()).render('address')
+    html = asyncio.run(make_module(NestedModule()).render('address'))
 
     assert '<legend>Address</legend>' in html
     assert 'name="address.address.street"' in html
@@ -114,14 +137,14 @@ def test_render_object_field_recurses_into_subform():
 
 
 def test_render_array_field_renders_item_template():
-    html = make_module(NestedModule()).render('tags')
+    html = asyncio.run(make_module(NestedModule()).render('tags'))
 
     assert 'data-array="tags.tags"' in html
     assert 'name="tags.tags.0"' in html
 
 
 def test_render_typed_object_field_renders_type_select_and_groups():
-    html = make_module(NestedModule()).render('contact')
+    html = asyncio.run(make_module(NestedModule()).render('contact'))
 
     assert 'name="contact.contact.type"' in html
     assert '<option value="personal"' in html
@@ -131,34 +154,36 @@ def test_render_typed_object_field_renders_type_select_and_groups():
     assert 'name="contact.contact.phone"' in html
 
 
-def test_custom_template_overrides_field_render():
-    module = make_module()
-    module.templates['string.html'] = '<div class="campo">{{ name }} custom</div>'
+def test_loader_override_replaces_field_template():
+    module = make_module(OverrideModule())
 
-    html = module.render_field('login', 'password')
+    html = asyncio.run(module.render_field('login', 'password'))
     assert html == '<div class="campo">password custom</div>'
 
 
-def test_forms_render_in_template():
-    from logos_web.template import Jinja2Templating, TemplateLoader
-    from logos_web_forms.template import FormsTemplateModule
+def test_forms_render_via_shared_templating():
+    module = make_app().get('web.template_module:forms')
 
-    class StubLoader(TemplateLoader):
+    html = asyncio.run(module.render('login'))
+    assert html.startswith('<form')
 
-        def __init__(self, templates: dict[str, str]):
-            super().__init__(loaders={})
-            self.cache = templates
 
-        async def load(self) -> Mapping[str, str]:
-            return self.cache
+def test_forms_functions_auto_awaited_in_template():
+    app = make_app()
+    templating = app.get('web.templating')
 
-    templating = Jinja2Templating(
-        StubLoader({
-            'form.html': '{{ modules.forms.render("login") }}',
-        }),
-        modules={'forms': FormsTemplateModule(make_app())},
-    )
+    class StubPageModule(AbstractModule):
 
-    html = asyncio.run(templating.render('form.html', {}))
+        def define_context(self, context):
+            return ContextBuilder(context).add_parameter(
+                'web.template_loader:page', StubLoader({
+                    'page.html': '{{ modules.forms.render("login") }}',
+                })
+            ).build()
+
+    app = make_app(StubPageModule())
+    templating = app.get('web.templating')
+
+    html = asyncio.run(templating.render('@page:page.html', {}))
     assert 'name="login.email"' in html
     assert 'name="login.password"' in html

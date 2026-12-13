@@ -60,6 +60,10 @@ class WebFormsModule(AbstractModule):
                 'field_factory': Reference('forms.field_factory'),
                 'validator_factory': Reference('forms.validator_factory'),
             })
-            .add_service('web.template_module:forms', 'logos_web_forms.template.FormsTemplateModule', {'context': Reference('context')})
+            .add_singleton('web.template_loader:forms', 'logos_web.template.DirectoryTemplateLoader', {'path': self.dirname / 'templates'})
+            .add_service('web.template_module:forms', 'logos_web_forms.template.FormsTemplateModule', {
+                'context': Reference('context'),
+                'templating': Reference('web.templating'),
+            })
             .build()
         )
