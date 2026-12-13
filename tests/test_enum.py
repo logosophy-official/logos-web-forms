@@ -95,6 +95,16 @@ class ListEnumModule(AbstractModule):
         )
 
 
+def test_enum_from_list_renders_values():
+    app = Application(modules=[WebModule(), WebFormsModule(), ListEnumModule()])
+    module = app.get('web.template_module:forms')
+
+    html = asyncio.run(module.render('tamanho'))
+    assert '<option value="small">Small</option>' in html
+    assert '<option value="medium">Medium</option>' in html
+    assert '<option value="large">Large</option>' in html
+
+
 async def test_enum_from_list_of_values():
     app = Application(modules=[WebModule(), WebFormsModule(), ListEnumModule()])
     form = app.get('web.form:tamanho')
@@ -124,8 +134,8 @@ def test_render_enum_from_mapping_preserves_labels():
     module = app.get('web.template_module:forms')
 
     html = asyncio.run(module.render('pais'))
-    assert '<option value="UNITED_STATES">United States</option>' in html
-    assert '<option value="BRASIL">Brasil</option>' in html
+    assert '<option value="us">United States</option>' in html
+    assert '<option value="br">Brasil</option>' in html
 
 
 def test_render_enum_select():
@@ -133,6 +143,6 @@ def test_render_enum_select():
 
     html = asyncio.run(module.render('cor'))
     assert '<select id="cor.color" name="cor.color" required>' in html
-    assert '<option value="RED">Red</option>' in html
-    assert '<option value="GREEN">Green</option>' in html
-    assert '<option value="BLUE">Blue</option>' in html
+    assert '<option value="red">Red</option>' in html
+    assert '<option value="green">Green</option>' in html
+    assert '<option value="blue">Blue</option>' in html
