@@ -97,17 +97,18 @@ def _member_name(label: str) -> str:
 
 
 def _as_enum(options: type[Enum] | Mapping | Sequence) -> type[Enum]:
-    """Normaliza Enum, mapping (label -> valor) ou sequencia de valores em Enum.
+    """Normaliza Enum, mapping (valor -> label) ou sequencia de valores em Enum.
 
-    Listas e mappings viram um Enum dinamico: o nome do membro vem do label
-    (ou do proprio valor, em sequencias) e o valor e preservado. Labels
-    repetidos ou invalidos como identificador sao normalizados/deduplicados.
+    Listas e mappings viram um Enum dinamico: o nome do membro vem da label
+    (ou do proprio valor, em sequencias); o valor do membro e a chave do
+    mapping (o valor postado), preservado. Labels repetidas ou invalidas como
+    identificador sao normalizadas/deduplicadas.
     """
     if isinstance(options, type) and issubclass(options, Enum):
         return options
     members: dict[str, Any] = {}
     if isinstance(options, Mapping):
-        for label, value in options.items():
+        for value, label in options.items():
             name = _member_name(label)
             candidate = name
             while candidate in members and members[candidate] != value:
@@ -126,7 +127,7 @@ def _as_enum(options: type[Enum] | Mapping | Sequence) -> type[Enum]:
 class EnumField(Field):
     """Campo de escolha: valida contra os membros de um Enum.
 
-    Aceita ``enum`` como classe Enum, mapping (label -> valor) ou sequencia
+    Aceita ``enum`` como classe Enum, mapping (valor -> label) ou sequencia
     de valores; listas e mappings viram um Enum dinamico. A validacao aceita o
     membro, o valor do membro ou o nome do membro e sempre resolve para o
     membro. O template padrao (``@forms:fields/enum.html``) renderiza um

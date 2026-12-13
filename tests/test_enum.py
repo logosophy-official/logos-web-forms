@@ -86,7 +86,7 @@ class ListEnumModule(AbstractModule):
                 'fields': {
                     'country': {
                         'type': 'enum',
-                        'enum': {'United States': 'us', 'Brasil': 'br'},
+                        'enum': {'us': 'United States', 'br': 'Brasil'},
                         'required': True,
                     },
                 },
