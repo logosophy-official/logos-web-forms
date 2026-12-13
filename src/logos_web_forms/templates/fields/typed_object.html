@@ -1,0 +1,11 @@
+<fieldset data-typed-object="{{ name }}">
+  <legend>{{ label }}{% if required %} *{% endif %}</legend>
+  <label for="{{ id }}.type">Type</label>
+  <select id="{{ id }}.type" name="{{ name }}.type" x-model="model.{{ model }}.type">
+    <option value=""></option>
+{%- for type_name in types %}
+    <option value="{{ type_name }}">{{ type_name }}</option>
+{%- endfor %}
+  </select>
+{% for group in groups %}  {{ group }}
+{% endfor %}</fieldset>

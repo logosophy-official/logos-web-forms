@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence, Tuple
+import re
+from enum import Enum
+from typing import Any, Mapping, Optional, Sequence, Tuple
 
 from .abstract import AbstractValidator
 from .field import Field
@@ -20,6 +22,7 @@ class FlattenMixin:
 
 class StringField(Field):
     validator_group = 'string'
+    template = '@forms:fields/string.html'
     """Campo de texto simples (str)."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -27,6 +30,7 @@ class StringField(Field):
 
 
 class EmailField(StringField):
+    template = '@forms:fields/email.html'
     """Campo de e-mail: ja aplica o validador Email por padrao."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -41,6 +45,8 @@ class HtmlField(StringField):
     estrutura e midia (inclui div e img); tags como script, iframe,
     object e outras sao rejeitadas.
     """
+
+    template = '@forms:fields/html.html'
 
     #: Tags permitidas por padrao.
     default_tags: tuple[str, ...] = (
@@ -58,6 +64,7 @@ class HtmlField(StringField):
 
 class IntegerField(Field):
     validator_group = 'number'
+    template = '@forms:fields/integer.html'
     """Campo numerico inteiro (int), com coercion a partir de str."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -66,6 +73,7 @@ class IntegerField(Field):
 
 class FloatField(Field):
     validator_group = 'number'
+    template = '@forms:fields/float.html'
     """Campo numerico real (float), com coercion a partir de str/int."""
 
     def __init__(self, **kwargs: Any) -> None:
@@ -74,14 +82,83 @@ class FloatField(Field):
 
 class BooleanField(Field):
     validator_group = 'any'
+    template = '@forms:fields/boolean.html'
     """Campo booleano."""
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(bool, **kwargs)
 
 
+def _member_name(label: str) -> str:
+    name = re.sub(r'\W+', '_', str(label).strip()).strip('_').upper()
+    if not name or name[0].isdigit():
+        name = 'OPTION_' + name
+    return name
+
+
+def _as_enum(options: type[Enum] | Mapping | Sequence) -> type[Enum]:
+    """Normaliza Enum, mapping (valor -> label) ou sequencia de valores em Enum.
+
+    Listas e mappings viram um Enum dinamico: o nome do membro vem da label
+    (ou do proprio valor, em sequencias); o valor do membro e a chave do
+    mapping (o valor postado), preservado. Labels repetidas ou invalidas como
+    identificador sao normalizadas/deduplicadas.
+    """
+    if isinstance(options, type) and issubclass(options, Enum):
+        return options
+    members: dict[str, Any] = {}
+    if isinstance(options, Mapping):
+        for value, label in options.items():
+            name = _member_name(label)
+            candidate = name
+            while candidate in members and members[candidate] != value:
+                candidate = f'{name}_{len(members)}'
+            members[candidate] = value
+    else:
+        for value in options:
+            name = _member_name(value)
+            candidate = name
+            while candidate in members and members[candidate] != value:
+                candidate = f'{name}_{len(members)}'
+            members[candidate] = value
+    return Enum('Choices', members)
+
+
+class EnumField(Field):
+    """Campo de escolha: valida contra os membros de um Enum.
+
+    Aceita ``enum`` como classe Enum, mapping (valor -> label) ou sequencia
+    de valores; listas e mappings viram um Enum dinamico. A validacao aceita o
+    membro, o valor do membro ou o nome do membro e sempre resolve para o
+    membro. O template padrao (``@forms:fields/enum.html``) renderiza um
+    ``<select>`` com os membros como opcoes.
+    """
+
+    validator_group = 'any'
+    template = '@forms:fields/enum.html'
+
+    def __init__(self, enum: type[Enum] | Mapping | Sequence, **kwargs: Any) -> None:
+        self.enum = _as_enum(enum)
+        super().__init__(str, **kwargs)
+
+    def _coerce(self, value: Any) -> Tuple[Any, Optional[str]]:
+        if isinstance(value, self.enum):
+            return value, None
+        try:
+            return self.enum(value), None
+        except ValueError:
+            pass
+        try:
+            return self.enum[value], None
+        except (KeyError, TypeError):
+            pass
+        return value, self.message or 'Must be one of: ' + ', '.join(
+            member.name for member in self.enum)
+
+
 class ObjectField(FlattenMixin, Field):
     validator_group = 'any'
+    template = '@forms:fields/object.html'
     """Campo aninhado: valida um sub-dicionario contra um Form."""
 
     def __init__(self, form: Form, **kwargs: Any) -> None:
@@ -97,6 +174,7 @@ class ObjectField(FlattenMixin, Field):
 
 class ArrayField(Field):
     validator_group = 'any'
+    template = '@forms:fields/array.html'
     """Campo de lista: valida cada elemento contra um field item."""
 
     def __init__(self, item: Field, **kwargs: Any) -> None:
@@ -115,6 +193,7 @@ class ArrayField(Field):
 
 class TypedObjectField(FlattenMixin, Field):
     validator_group = 'any'
+    template = '@forms:fields/typed_object.html'
     """Campo polimorfico: mapping plano com o campo type e os fields do tipo.
 
     Na declaracao recebe configurations (nome do tipo -> Form). Na
