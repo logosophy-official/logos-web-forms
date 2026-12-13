@@ -154,6 +154,35 @@ def test_render_typed_object_field_renders_type_select_and_groups():
     assert 'name="contact.contact.phone"' in html
 
 
+class CustomTemplatesModule(AbstractModule):
+
+    def define_context(self, context):
+        return (
+            ContextBuilder(context)
+            .add_parameter('web.template_loader:custom', StubLoader({
+                'login_form.html': '<div class="login">{{ body }}<input type="hidden" name="csrf" value="token"></div>',
+                'meu_input.html': '<input class="custom" name="{{ name }}" aria-label="{{ label }}">',
+            }))
+            .build()
+        )
+
+
+def test_render_with_custom_form_template():
+    module = make_module(CustomTemplatesModule())
+
+    html = asyncio.run(module.render('login', template='@custom:login_form.html'))
+    assert html.startswith('<div class="login">')
+    assert 'name="csrf"' in html
+    assert 'name="login.email"' in html
+
+
+def test_render_field_with_custom_template():
+    module = make_module(CustomTemplatesModule())
+
+    html = asyncio.run(module.render_field('login', 'password', template='@custom:meu_input.html'))
+    assert html == '<input class="custom" name="password" aria-label="Password">'
+
+
 def test_loader_override_replaces_field_template():
     module = make_module(OverrideModule())
 

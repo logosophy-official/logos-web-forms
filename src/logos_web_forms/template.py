@@ -56,21 +56,31 @@ class FormsTemplateModule(AbstractTemplateModule):
     def _form(self, name: str) -> Any:
         return self.context.get(f'web.form:{name}')
 
-    async def render(self, name: str, action: str = '', method: str = 'post') -> str:
+    async def render(self, name: str, action: str = '', method: str = 'post',
+                     template: str = None) -> str:
+        """Renderiza o form inteiro; com ``template``, usa outro wrapper
+        (ex.: ``@meu_modulo:forms/login.html``) em vez de ``@forms:fields/form.html``.
+        O template recebe ``action``, ``method`` e ``body`` (fields renderizados)."""
         form = self._form(name)
         body = '\n'.join([
             '  ' + await self._render_field(f'{name}.{field_name}', field, field.initial)
             for field_name, field in form.fields.items()
         ])
-        return await self.templating.render(FORM_TEMPLATE, {
+        return await self.templating.render(template or FORM_TEMPLATE, {
             'action': action,
             'method': method,
             'body': Markup(body),
         })
 
-    async def render_field(self, name: str, field_name: str) -> str:
+    async def render_field(self, name: str, field_name: str, template: str = None) -> str:
+        """Renderiza um field; com ``template``, usa o caminho dado
+        (ex.: ``@meu_modulo:fields/meu_input.html``) em vez do template do tipo.
+        O contexto segue o padrão: name, id, label, required, initial."""
         form = self._form(name)
         field = form.fields[field_name]
+        if template is not None:
+            return await self.templating.render(
+                template, await self._field_context(field_name, field, field.initial))
         return await self._render_field(field_name, field, field.initial)
 
     async def _render_field(self, name: str, field: Any, value: Any) -> str:
