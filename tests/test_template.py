@@ -208,6 +208,32 @@ def test_loader_override_replaces_field_template():
     assert html == '<div class="campo">password custom</div>'
 
 
+def test_render_with_data_prefills_values():
+    module = make_module()
+
+    html = asyncio.run(module.render('login', data={
+        'email': 'posted@example.com',
+        'bio': 'texto preenchido',
+    }))
+    assert 'value="posted@example.com"' in html
+    assert '>texto preenchido</textarea>' in html
+    assert 'checked' in html
+
+
+def test_render_field_with_data():
+    module = make_module()
+
+    html = asyncio.run(module.render_field('login', 'email', data={'email': 'x@y.com'}))
+    assert 'value="x@y.com"' in html
+
+
+def test_render_nested_object_with_data():
+    html = asyncio.run(make_module(NestedModule()).render(
+        'address', data={'address': {'street': 'Rua Nova'}}))
+
+    assert 'value="Rua Nova"' in html
+
+
 def test_forms_render_via_shared_templating():
     module = make_app().get('web.template_module:forms')
 

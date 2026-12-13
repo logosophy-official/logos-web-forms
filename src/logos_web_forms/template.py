@@ -45,13 +45,20 @@ class FormsTemplateModule(AbstractTemplateModule):
         return self.context.get(f'web.form:{name}')
 
     async def render(self, name: str, action: str = '', method: str = 'post',
-                     template: str = None) -> str:
+                     template: str = None, data: Mapping[str, Any] = None) -> str:
         """Renderiza o form inteiro; com ``template``, usa outro wrapper
         (ex.: ``@meu_modulo:forms/login.html``) em vez de ``@forms:fields/form.html``.
-        O template recebe ``action``, ``method`` e ``body`` (fields renderizados)."""
+        O template recebe ``action``, ``method`` e ``body`` (fields renderizados).
+
+        Com ``data``, preenche os inputs com esses valores (ex.: dados postados
+        ou entidade em edicao); o que nao estiver em ``data`` cai no ``initial``
+        declarado na spec do field.
+        """
         form = self._form(name)
+        data = data or {}
         body = '\n'.join([
-            '  ' + await self._render_field(f'{name}.{field_name}', field, field.initial)
+            '  ' + await self._render_field(
+                f'{name}.{field_name}', field, data.get(field_name, field.initial))
             for field_name, field in form.fields.items()
         ])
         return await self.templating.render(template or FORM_TEMPLATE, {
@@ -60,17 +67,20 @@ class FormsTemplateModule(AbstractTemplateModule):
             'body': Markup(body),
         })
 
-    async def render_field(self, name: str, field_name: str, template: str = None) -> str:
+    async def render_field(self, name: str, field_name: str, template: str = None,
+                            data: Mapping[str, Any] = None) -> str:
         """Renderiza um field; com ``template``, usa o caminho dado
         (ex.: ``@meu_modulo:fields/meu_input.html``) em vez do template do tipo.
-        O contexto segue o padrão: name, id, label, required, initial."""
+        O contexto segue o padrão: name, id, label, required, initial; com
+        ``data``, o valor vem de ``data[field_name]`` (ou do ``initial``)."""
         form = self._form(name)
         field = form.fields[field_name]
+        value = (data or {}).get(field_name, field.initial)
         if template is not None or getattr(field, 'template', None) is not None:
             return await self.templating.render(
                 template or field.template,
-                await self._field_context(field_name, field, field.initial))
-        return await self._render_field(field_name, field, field.initial)
+                await self._field_context(field_name, field, value))
+        return await self._render_field(field_name, field, value)
 
     async def _render_field(self, name: str, field: Any, value: Any) -> str:
         template = getattr(field, 'template', None) or DEFAULT_TEMPLATE
