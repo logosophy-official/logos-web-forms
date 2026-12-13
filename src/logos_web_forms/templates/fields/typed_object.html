@@ -1,7 +1,7 @@
-<fieldset>
+<fieldset x-data="{ type: '{{ selected or '' }}' }">
   <legend>{{ label }}{% if required %} *{% endif %}</legend>
   <label for="{{ id }}.type">Type</label>
-  <select id="{{ id }}.type" name="{{ name }}.type">
+  <select id="{{ id }}.type" name="{{ name }}.type" x-model="type">
     <option value=""></option>
 {%- for type_name in types %}
     <option value="{{ type_name }}"{% if type_name == selected %} selected{% endif %}>{{ type_name }}</option>

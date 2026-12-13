@@ -122,6 +122,7 @@ def test_render_full_form():
     html = asyncio.run(make_module().render('login'))
 
     assert '<form action="" method="post">' in html
+    assert 'cdn.jsdelivr.net/npm/alpinejs' in html
     assert 'name="login.email"' in html
     assert 'name="login.password"' in html
     assert '<button type="submit">Enviar</button>' in html
@@ -136,21 +137,24 @@ def test_render_object_field_recurses_into_subform():
     assert 'value="Rua A"' in html
 
 
-def test_render_array_field_renders_item_template():
+def test_render_array_field_uses_alpine():
     html = asyncio.run(make_module(NestedModule()).render('tags'))
 
     assert 'data-array="tags.tags"' in html
-    assert 'name="tags.tags.0"' in html
+    assert '<template x-for="i in count"' in html
+    assert '@click="count++"' in html
+    assert 'name="tags.tags"' in html
 
 
-def test_render_typed_object_field_renders_type_select_and_groups():
+def test_render_typed_object_field_uses_alpine():
     html = asyncio.run(make_module(NestedModule()).render('contact'))
 
-    assert 'name="contact.contact.type"' in html
+    assert '<select id="contact.contact.type" name="contact.contact.type" x-model="type">' in html
+    assert 'x-data="{ type: \'\' }"' in html
     assert '<option value="personal"' in html
     assert '<option value="work"' in html
-    assert '<fieldset data-type="personal">' in html
-    assert '<fieldset data-type="work">' in html
+    assert 'x-show="type == \'personal\'"' in html
+    assert 'x-show="type == \'work\'"' in html
     assert 'name="contact.contact.phone"' in html
 
 
@@ -238,7 +242,7 @@ def test_forms_render_via_shared_templating():
     module = make_app().get('web.template_module:forms')
 
     html = asyncio.run(module.render('login'))
-    assert html.startswith('<form')
+    assert '<form' in html
 
 
 def test_forms_functions_auto_awaited_in_template():

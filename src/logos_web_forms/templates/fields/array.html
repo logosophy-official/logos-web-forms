@@ -1,4 +1,10 @@
-<fieldset data-array="{{ name }}">
+<fieldset data-array="{{ name }}" x-data="{ count: {{ initial_count }} }">
   <legend>{{ label }}{% if required %} *{% endif %}</legend>
-  {{ item }}
+  <template x-for="i in count" :key="i">
+    <div class="array-item">
+      {{ item }}
+      <button type="button" @click="count = Math.max(0, count - 1)">Remover</button>
+    </div>
+  </template>
+  <button type="button" @click="count++">Adicionar</button>
 </fieldset>

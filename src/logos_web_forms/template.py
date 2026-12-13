@@ -106,8 +106,8 @@ class FormsTemplateModule(AbstractTemplateModule):
                 for child_name, child in field.form.fields.items()
             ]
         elif type_name == 'ArrayField':
-            item_value = value[0] if isinstance(value, (list, tuple)) and value else None
-            context['item'] = await self._render_field(f'{name}.0', field.item, item_value)
+            context['initial_count'] = len(value) if isinstance(value, (list, tuple)) and value else 1
+            context['item'] = await self._render_field(f'{name}', field.item, None)
         elif type_name == 'EnumField':
             context['choices'] = [
                 {'value': str(member.value), 'label': member.name.replace('_', ' ').title()}
@@ -126,7 +126,7 @@ class FormsTemplateModule(AbstractTemplateModule):
                     await self._render_field(f'{name}.{child_name}', child, payload.get(child_name))
                     for child_name, child in form.fields.items()
                 ])
-                groups.append(Markup(f'<fieldset data-type="{type_key}">{children}</fieldset>'))
+                groups.append(Markup(f'<fieldset data-type="{type_key}" x-show="type == \'{type_key}\'">{children}</fieldset>'))
             context['types'] = sorted(field.configurations)
             context['selected'] = initial.get('type')
             context['groups'] = groups
