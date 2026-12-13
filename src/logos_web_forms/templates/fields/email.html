@@ -1,2 +1,2 @@
 <label for="{{ id }}">{{ label }}{% if required %} *{% endif %}</label>
-<input type="email" id="{{ id }}" name="{{ name }}"{% if required %} required{% endif %}{% if initial is not none %} value="{{ initial }}"{% endif %}>
+<input type="email" id="{{ id }}" name="{{ name }}" x-model="model.{{ model }}"{% if required %} required{% endif %}>

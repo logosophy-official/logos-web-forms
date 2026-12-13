@@ -142,7 +142,7 @@ def test_render_enum_select():
     module = make_app().get('web.template_module:forms')
 
     html = asyncio.run(module.render('cor'))
-    assert '<select id="cor.color" name="cor.color" required>' in html
+    assert '<select id="cor.color" name="cor.color" x-model="model.cor.color" required>' in html
     assert '<option value="red">Red</option>' in html
     assert '<option value="green">Green</option>' in html
     assert '<option value="blue">Blue</option>' in html

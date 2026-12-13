@@ -105,11 +105,11 @@ def test_render_field_text():
     assert 'required' in html
 
 
-def test_render_field_checkbox_checked():
+def test_render_field_checkbox_binds_model():
     html = asyncio.run(make_module().render_field('login', 'newsletter'))
 
     assert 'type="checkbox"' in html
-    assert 'checked' in html
+    assert 'x-model="model.newsletter"' in html
 
 
 def test_render_field_html_is_textarea():
@@ -121,8 +121,9 @@ def test_render_field_html_is_textarea():
 def test_render_full_form():
     html = asyncio.run(make_module().render('login'))
 
-    assert '<form action="" method="post">' in html
+    assert '<form action="" method="post" x-data="{ model: ' in html
     assert 'cdn.jsdelivr.net/npm/alpinejs' in html
+    assert 'x-model="model.login.email"' in html
     assert 'name="login.email"' in html
     assert 'name="login.password"' in html
     assert '<button type="submit">Enviar</button>' in html
@@ -133,29 +134,29 @@ def test_render_object_field_recurses_into_subform():
     html = asyncio.run(make_module(NestedModule()).render('address'))
 
     assert '<legend>Address</legend>' in html
-    assert 'name="address.address.street"' in html
-    assert 'value="Rua A"' in html
+    assert 'x-model="model.address.address.street"' in html
+    assert '"street": "Rua A"' in html
 
 
 def test_render_array_field_uses_alpine():
     html = asyncio.run(make_module(NestedModule()).render('tags'))
 
     assert 'data-array="tags.tags"' in html
-    assert '<template x-for="i in count"' in html
-    assert '@click="count++"' in html
+    assert '<template x-for="(item, i) in model.tags.tags"' in html
+    assert '@click="model.tags.tags.push(\'\')"' in html
+    assert 'x-model="model.tags.tags[i]"' in html
     assert 'name="tags.tags"' in html
 
 
 def test_render_typed_object_field_uses_alpine():
     html = asyncio.run(make_module(NestedModule()).render('contact'))
 
-    assert '<select id="contact.contact.type" name="contact.contact.type" x-model="type">' in html
-    assert 'x-data="{ type: \'\' }"' in html
+    assert '<select id="contact.contact.type" name="contact.contact.type" x-model="model.contact.contact.type">' in html
     assert '<option value="personal"' in html
     assert '<option value="work"' in html
-    assert 'x-show="type == \'personal\'"' in html
-    assert 'x-show="type == \'work\'"' in html
-    assert 'name="contact.contact.phone"' in html
+    assert 'x-show="model.contact.contact.type == \'personal\'"' in html
+    assert 'x-show="model.contact.contact.type == \'work\'"' in html
+    assert 'x-model="model.contact.contact.phone"' in html
 
 
 class CustomTemplatesModule(AbstractModule):
@@ -219,23 +220,23 @@ def test_render_with_data_prefills_values():
         'email': 'posted@example.com',
         'bio': 'texto preenchido',
     }))
-    assert 'value="posted@example.com"' in html
-    assert '>texto preenchido</textarea>' in html
-    assert 'checked' in html
+    assert '"login": {"email": "posted@example.com"' in html
+    assert '"bio": "texto preenchido"' in html
+    assert 'x-model="model.login.bio"' in html
 
 
 def test_render_field_with_data():
     module = make_module()
 
     html = asyncio.run(module.render_field('login', 'email', data={'email': 'x@y.com'}))
-    assert 'value="x@y.com"' in html
+    assert 'x-model="model.email"' in html
 
 
 def test_render_nested_object_with_data():
     html = asyncio.run(make_module(NestedModule()).render(
         'address', data={'address': {'street': 'Rua Nova'}}))
 
-    assert 'value="Rua Nova"' in html
+    assert '"street": "Rua Nova"' in html
 
 
 def test_forms_render_via_shared_templating():

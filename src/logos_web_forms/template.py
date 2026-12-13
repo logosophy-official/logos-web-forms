@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any, Callable, Mapping
 
 from markupsafe import Markup
@@ -65,7 +66,27 @@ class FormsTemplateModule(AbstractTemplateModule):
             'action': action,
             'method': method,
             'body': Markup(body),
+            'state': Markup(json.dumps(self._build_state(name, form, data), ensure_ascii=False)),
         })
+
+    def _build_state(self, name: str, form: Any, data: Mapping[str, Any]) -> dict[str, Any]:
+        """Estado inicial do Alpine: valores por caminho pontuado (name do input),
+        desaninhados em JSON para casar com ``model.{{ name }}`` dos templates."""
+        flat: dict[str, Any] = {}
+        for field_name, field in form.fields.items():
+            value = data.get(field_name, field.initial)
+            if type(field).__name__ == 'ArrayField' and not isinstance(value, list):
+                value = [] if value is None else [value]
+            if value is not None:
+                flat[f'{name}.{field_name}'] = value
+        state: dict[str, Any] = {}
+        for path, value in flat.items():
+            parts = path.split('.')
+            node = state
+            for part in parts[:-1]:
+                node = node.setdefault(part, {})
+            node[parts[-1]] = value
+        return state
 
     async def render_field(self, name: str, field_name: str, template: str = None,
                             data: Mapping[str, Any] = None) -> str:
@@ -82,18 +103,21 @@ class FormsTemplateModule(AbstractTemplateModule):
                 await self._field_context(field_name, field, value))
         return await self._render_field(field_name, field, value)
 
-    async def _render_field(self, name: str, field: Any, value: Any) -> str:
+    async def _render_field(self, name: str, field: Any, value: Any,
+                            model: str = None) -> str:
         template = getattr(field, 'template', None) or DEFAULT_TEMPLATE
         return await self.templating.render(
             template,
-            await self._field_context(name, field, value),
+            await self._field_context(name, field, value, model or name),
         )
 
-    async def _field_context(self, name: str, field: Any, value: Any) -> dict[str, Any]:
+    async def _field_context(self, name: str, field: Any, value: Any,
+                            model: str = None) -> dict[str, Any]:
         short_name = name.rsplit('.', 1)[-1]
         context: dict[str, Any] = {
             'name': name,
             'id': name,
+            'model': model or name,
             'label': short_name.replace('_', ' ').capitalize(),
             'required': field.required,
             'initial': value,
@@ -106,8 +130,8 @@ class FormsTemplateModule(AbstractTemplateModule):
                 for child_name, child in field.form.fields.items()
             ]
         elif type_name == 'ArrayField':
-            context['initial_count'] = len(value) if isinstance(value, (list, tuple)) and value else 1
-            context['item'] = await self._render_field(f'{name}', field.item, None)
+            context['item'] = await self._render_field(
+                f'{name}', field.item, None, model=f'{name}[i]')
         elif type_name == 'EnumField':
             context['choices'] = [
                 {'value': str(member.value), 'label': member.name.replace('_', ' ').title()}
@@ -126,7 +150,7 @@ class FormsTemplateModule(AbstractTemplateModule):
                     await self._render_field(f'{name}.{child_name}', child, payload.get(child_name))
                     for child_name, child in form.fields.items()
                 ])
-                groups.append(Markup(f'<fieldset data-type="{type_key}" x-show="type == \'{type_key}\'">{children}</fieldset>'))
+                groups.append(Markup(f'<fieldset data-type="{type_key}" x-show="model.{name}.type == \'{type_key}\'">{children}</fieldset>'))
             context['types'] = sorted(field.configurations)
             context['selected'] = initial.get('type')
             context['groups'] = groups
