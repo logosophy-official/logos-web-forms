@@ -30,6 +30,7 @@ class WebFormsModule(AbstractModule):
             .add_class('forms.field_type:object', 'logos_web_forms.fields.ObjectField')
             .add_class('forms.field_type:array', 'logos_web_forms.fields.ArrayField')
             .add_class('forms.field_type:typed_object', 'logos_web_forms.fields.TypedObjectField')
+            .add_class('forms.field_type:enum', 'logos_web_forms.fields.EnumField')
             .add_group('forms.validator_type', r'forms\.validator_type\:(?P<name>.*)', lazy=True)
             .add_group('forms.validator_type:string', r'forms\.validator_type\:string\:(?P<name>.*)', lazy=True)
             .add_group('forms.validator_type:number', r'forms\.validator_type\:number\:(?P<name>.*)', lazy=True)

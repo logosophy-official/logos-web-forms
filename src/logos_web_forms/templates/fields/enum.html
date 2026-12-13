@@ -1,0 +1,7 @@
+<label for="{{ id }}">{{ label }}{% if required %} *{% endif %}</label>
+<select id="{{ id }}" name="{{ name }}"{% if required %} required{% endif %}>
+  <option value=""></option>
+{%- for choice in choices %}
+  <option value="{{ choice.value }}"{% if choice.value == selected %} selected{% endif %}>{{ choice.label }}</option>
+{%- endfor %}
+</select>

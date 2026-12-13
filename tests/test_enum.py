@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import asyncio
+from enum import Enum
+
+from logos_cdi.application import AbstractModule, Application
+from logos_cdi.builder import ContextBuilder
+from logos_web import WebModule
+
+from logos_web_forms import WebFormsModule
+
+
+class Color(Enum):
+    RED = 'red'
+    GREEN = 'green'
+    BLUE = 'blue'
+
+
+class EnumModule(AbstractModule):
+
+    def define_context(self, context):
+        return (
+            ContextBuilder(context)
+            .add_call('web.form:cor', 'forms.form_factory', 'create', {
+                'fields': {
+                    'color': {'type': 'enum', 'enum': Color, 'required': True},
+                },
+            })
+            .build()
+        )
+
+
+def make_app() -> Application:
+    return Application(modules=[WebModule(), WebFormsModule(), EnumModule()])
+
+
+def test_field_type_enum_registered():
+    assert make_app().get('forms.field_type:enum') is not None
+
+
+async def test_validate_accepts_member():
+    form = make_app().get('web.form:cor')
+    result = await form.validate({'color': Color.RED})
+    assert result.valid
+    assert result.clean['color'] is Color.RED
+
+
+async def test_validate_accepts_member_value():
+    form = make_app().get('web.form:cor')
+    result = await form.validate({'color': 'green'})
+    assert result.valid
+    assert result.clean['color'] is Color.GREEN
+
+
+async def test_validate_accepts_member_name():
+    form = make_app().get('web.form:cor')
+    result = await form.validate({'color': 'BLUE'})
+    assert result.valid
+    assert result.clean['color'] is Color.BLUE
+
+
+async def test_validate_rejects_unknown_value():
+    form = make_app().get('web.form:cor')
+    result = await form.validate({'color': 'yellow'})
+    assert not result.valid
+    assert 'Must be one of: RED, GREEN, BLUE' in result.errors['color'][0]
+
+
+async def test_validate_required():
+    form = make_app().get('web.form:cor')
+    result = await form.validate({})
+    assert not result.valid
+
+
+def test_render_enum_select():
+    module = make_app().get('web.template_module:forms')
+
+    html = asyncio.run(module.render('cor'))
+    assert '<select id="cor.color" name="cor.color" required>' in html
+    assert '<option value="RED">Red</option>' in html
+    assert '<option value="GREEN">Green</option>' in html
+    assert '<option value="BLUE">Blue</option>' in html

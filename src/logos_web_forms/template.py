@@ -98,6 +98,15 @@ class FormsTemplateModule(AbstractTemplateModule):
         elif type_name == 'ArrayField':
             item_value = value[0] if isinstance(value, (list, tuple)) and value else None
             context['item'] = await self._render_field(f'{name}.0', field.item, item_value)
+        elif type_name == 'EnumField':
+            context['choices'] = [
+                {'value': member.name, 'label': member.name.replace('_', ' ').capitalize()}
+                for member in field.enum
+            ]
+            if isinstance(value, field.enum):
+                context['selected'] = value.name
+            elif isinstance(value, str):
+                context['selected'] = value
         elif type_name == 'TypedObjectField':
             initial = value if isinstance(value, Mapping) else {}
             groups: list[Markup] = []

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence, Tuple
+from enum import Enum
+from typing import Any, Mapping, Optional, Sequence, Tuple
 
 from .abstract import AbstractValidator
 from .field import Field
@@ -85,6 +86,36 @@ class BooleanField(Field):
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(bool, **kwargs)
+
+
+class EnumField(Field):
+    """Campo de escolha: valida contra os membros de um Enum.
+
+    Aceita o membro, o valor do membro ou o nome do membro e sempre resolve
+    para o membro. O template padrao (``@forms:fields/enum.html``) renderiza
+    um ``<select>`` com os nomes dos membros como opcoes.
+    """
+
+    validator_group = 'any'
+    template = '@forms:fields/enum.html'
+
+    def __init__(self, enum: type[Enum], **kwargs: Any) -> None:
+        self.enum = enum
+        super().__init__(str, **kwargs)
+
+    def _coerce(self, value: Any) -> Tuple[Any, Optional[str]]:
+        if isinstance(value, self.enum):
+            return value, None
+        try:
+            return self.enum(value), None
+        except ValueError:
+            pass
+        try:
+            return self.enum[value], None
+        except (KeyError, TypeError):
+            pass
+        return value, self.message or 'Must be one of: ' + ', '.join(
+            member.name for member in self.enum)
 
 
 class ObjectField(FlattenMixin, Field):
